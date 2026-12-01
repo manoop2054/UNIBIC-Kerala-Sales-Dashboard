@@ -55,8 +55,8 @@ function refreshDiagnosticsInBackground() {
   }).finally(() => { diagnosticsCache.pending = null; });
 }
 
-const PROJECT_ID = process.env.SHARED_CACHE_PROJECT_ID || 'snowy-sky-65564833';
-const ENDPOINT_ID = process.env.SHARED_CACHE_ENDPOINT_ID || 'ep-rapid-dust-a1197lo4';
+const PROJECT_ID = process.env.SHARED_CACHE_PROJECT_ID || 'calm-tooth-89181250';
+const ENDPOINT_ID = process.env.SHARED_CACHE_ENDPOINT_ID || 'ep-summer-base-bid40nrc';
 const API_BASE = 'https://console.neon.tech/api/v2';
 const REPO = 'manoop2054/UNIBIC-Kerala-Sales-Dashboard';
 const ASSETS = {
