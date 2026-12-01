@@ -87,11 +87,50 @@ async function insert(client,table,id,rows){
     }
   }
 }
+async function ensureSchema(c){
+  await c.query(`CREATE TABLE IF NOT EXISTS public.data_refresh_log(
+    id uuid PRIMARY KEY, source_name text NOT NULL, release_tag text, asset_name text,
+    file_checksum text, file_bytes bigint NOT NULL DEFAULT 0, row_count integer NOT NULL DEFAULT 0,
+    refresh_status text NOT NULL, started_at timestamptz NOT NULL DEFAULT NOW(), completed_at timestamptz,
+    validation_summary jsonb NOT NULL DEFAULT '{}'::jsonb, error_message text
+  )`);
+  await c.query(`CREATE TABLE IF NOT EXISTS public.cache_active_datasets(
+    singleton boolean PRIMARY KEY DEFAULT TRUE CHECK(singleton=TRUE),
+    active_gsv_refresh_id uuid, active_live_soh_refresh_id uuid, updated_at timestamptz NOT NULL DEFAULT NOW()
+  )`);
+  await c.query(`CREATE TABLE IF NOT EXISTS public.live_stock(
+    refresh_id uuid NOT NULL, source_row_number bigint NOT NULL, item_id text, description text, warehouse text,
+    batch_no text, mrp numeric, mfg_date date, expiry_date date, cbo numeric, quarantine_qty_cbo numeric,
+    total_main_qrt numeric, shelf_life numeric, remaining_shelf_life numeric, case_size numeric, units numeric,
+    total_qty_in_units numeric, quarantine_units numeric, net_weight numeric, total_weight numeric, hsn_code text,
+    brand_code text, brand_family text, pack_family text, brand_basket_code text, brand_short_name text, category text,
+    data_area_id text, inventory_location_type text, type text, sku_group text, raw_data jsonb NOT NULL DEFAULT '{}'::jsonb,
+    PRIMARY KEY(refresh_id,source_row_number)
+  )`);
+  await c.query(`CREATE TABLE IF NOT EXISTS public.gsv_mbq_aggregate(
+    refresh_id uuid NOT NULL, item_id text NOT NULL, posting_date date NOT NULL, month text NOT NULL,
+    cfa text NOT NULL, ship_to_code text NOT NULL, ship_to_name text NOT NULL DEFAULT '',
+    quantity numeric NOT NULL DEFAULT 0, amount numeric NOT NULL DEFAULT 0,
+    amount_available boolean NOT NULL DEFAULT false, row_count integer NOT NULL DEFAULT 0,
+    PRIMARY KEY(refresh_id,item_id,posting_date,cfa,ship_to_code)
+  )`);
+  await c.query('CREATE INDEX IF NOT EXISTS live_stock_refresh_item_idx ON public.live_stock(refresh_id,item_id)');
+  await c.query('CREATE INDEX IF NOT EXISTS gsv_mbq_refresh_date_idx ON public.gsv_mbq_aggregate(refresh_id,posting_date)');
+}
+
 async function importGsv(c,id,file){
   const reader=new ExcelJS.stream.xlsx.WorkbookReader(file,{sharedStrings:'cache',hyperlinks:'ignore',worksheets:'emit',styles:'ignore'});
-  let header=null,batch=[],count=0,sourceRows=0,invalidDate=0,missingItem=0,missingQty=0,found=false,minDate='',maxDate='';
-  const sampleRows=[];
-  const availableSheets=[];
+  let header=null,sourceRows=0,count=0,invalidDate=0,missingItem=0,missingQty=0,found=false,minDate='',maxDate='';
+  const availableSheets=[],aggregate=new Map();
+  const aliases={
+    item:['ItemId','Item ID','ItemCode','Item Code'],
+    date:['PostingDate','Posting Date','Date','Invoice Date'],
+    qty:['QuantityinCBO','Quantity in CBO','QuantityinCBD','CBO','CBB','Quantity'],
+    amount:['AmountToCustomer','Amount To Customer','GSV Amount','GSV','Amount'],
+    cfa:['LocationCode','Location Code','Location_Code','CFA','Warehouse','Branch','Site'],
+    shipCode:['Ship Code','ShipCode','Ship To Code','ShipToCode','Ship To Customer Code','DBR Code','DBRCode','Customer Code','CustomerCode','Debtor Code','Customer Id','Account Code'],
+    shipName:['Ship To Name','ShipToName','Customer Name','CustomerName','Debtor Name','Account Name']
+  };
   for await(const sh of reader){
     availableSheets.push(sh.name);
     if(norm(sh.name)!==norm(GSV_SHEET))continue;
@@ -101,109 +140,49 @@ async function importGsv(c,id,file){
       if(!header){
         header=a.map(val);
         const keys=header.map(norm);
-        for(const aliases of [['ItemId','Item ID','ItemCode','Item Code'],['PostingDate','Posting Date','Date','Invoice Date'],['QuantityinCBO','Quantity in CBO','QuantityinCBD','CBO','CBB','Quantity']]){
-          if(!aliases.some(x=>keys.includes(norm(x))))throw Error('GSV missing required header (one of): '+aliases.join(', '));
-        }
+        for(const key of ['item','date','qty']) if(!aliases[key].some(x=>keys.includes(norm(x)))) throw Error('GSV missing required header (one of): '+aliases[key].join(', '));
         continue;
       }
       const raw={};
       for(let i=1;i<header.length;i++){const k=String(header[i]||'').trim(),v=val(a[i]);if(k&&v!==null&&v!=='')raw[k]=v;}
       if(!Object.keys(raw).length)continue;
       sourceRows++;
-      const item=String(pick(raw,'ItemId','Item ID','ItemCode','Item Code')||'').trim();
-      const postingDate=date(pick(raw,'PostingDate','Posting Date','Date','Invoice Date'));
-      const qty=num(pick(raw,'QuantityinCBO','Quantity in CBO','QuantityinCBD','CBO','CBB','Quantity'));
-      if(sampleRows.length<3)sampleRows.push({sourceRow:sourceRows,itemId:item||null,postingDateRaw:pick(raw,'PostingDate','Posting Date','Date','Invoice Date'),postingDateParsed:postingDate,qtyRaw:pick(raw,'QuantityinCBO','Quantity in CBO','QuantityinCBD','CBO','CBB','Quantity'),qtyParsed:qty,firstCells:a.slice(1,6).map(val)});
+      const item=String(pick(raw,...aliases.item)||'').trim();
+      const postingDate=date(pick(raw,...aliases.date));
+      const qty=num(pick(raw,...aliases.qty));
       if(!item||!postingDate||qty===null){if(!postingDate)invalidDate++;if(!item)missingItem++;if(qty===null)missingQty++;continue;}
       if(!minDate||postingDate<minDate)minDate=postingDate;
       if(!maxDate||postingDate>maxDate)maxDate=postingDate;
-      const shipCode=pick(raw,'Ship Code','ShipCode','Ship To Code','ShipToCode','Ship To Customer Code','DBR Code','DBRCode','Customer Code','CustomerCode','Debtor Code','Customer Id','Account Code');
-      const shipName=pick(raw,'Ship To Name','ShipToName','Customer Name','CustomerName','Debtor Name','Account Name');
-      const transactionType=pick(raw,'Transaction_Type','Transaction Type','Document Type');
-      // Preserve every non-sensitive source field in raw_data. The structured columns
-      // below are the stable fields consumed by the two dashboards.
-      const safeRaw=Object.fromEntries(Object.entries(raw).filter(([k])=>!/(email|phone|gstin|address|pincode|contact.?person)/i.test(k)));
-      const get=(...keys)=>pick(raw,...keys);
-      const asText=v=>v==null||v===''?null:String(v).trim();
-      const structured={
-        transaction_type:asText(get('Transaction_Type','Transaction Type','Document Type')),
-        return_invoices:asText(get('Return_Invoices','Return Invoice','Return Invoices')),
-        line_discount_amount:num(get('Line_Discount_Amount','Line Discount Amount','INDV Amount')),
-        invoice_no:asText(get('Invoice_No','Invoice No','Invoice Number','Invoice')),
-        posting_date:postingDate,
-        order_no:asText(get('Order_No','Order No','Order')),
-        order_date:date(get('Order_Date','Order Date')),
-        sell_to_customer_name:asText(get('Sell_to_Customer_Name','Sell To Customer Name','Customer_Name','Customer Name')),
-        sell_to_customer_no:asText(get('Sell_to_Customer_No','Sell To Customer No','Customer_Account')),
-        billed_to_code:asText(get('Billed_to_Code','Billed To Code','DBR_Code','DBR Code')),
-        billed_to_name:asText(get('Billed_to_Name','Billed To Name','DBR_Name','DBR Name')),
-        ship_to_code:asText(get('Ship_to_Code','Ship to Code','Ship Code','ShipCode','Ship To Code','ShipToCode','Ship To Customer Code','DBR Code','DBRCode','Customer Code','CustomerCode','Debtor Code','Customer Id','Account Code')),
-        ship_to_name:asText(get('Ship_to_Name','Ship To Name','ShipToName','Customer Name','CustomerName','Debtor Name','Account Name')),
-        external_doc_no:asText(get('ExternalDocNo','External Doc No','External Document No')),
-        location_code:asText(get('LocationCode','Location Code','Location_Code','CFA','Warehouse','Branch','Site')),
-        customer_posting_group:asText(get('Customer_Posting_Group','Customer Posting Group')),
-        item_id:item,
-        description:asText(get('Description','Item Description')),
-        uom:asText(get('UOM','Unit of Measure')),
-        ship_date:asText(get('Ship_Date','Ship Date')),
-        quantity_in_pcs:num(get('QuantityinPcs','Quantity in Pcs','Qty PCS')),
-        quantity_in_cbo:qty,
-        unit_price:num(get('Unit_Price','UNIT PRICE','Unit Price','UnitPrice')),
-        scheme_discount:num(get('Scheme_Discount','Scheme Discount')),
-        scheme_discount_percent:num(get('Scheme_Discount_Percent','Scheme Discount Percent')),
-        indv_discount:num(get('INDV_discount','INDV Discount','Discount')),
-        line_discount_percent:num(get('Line_Discount_Percent','Line Discount Percent','LineDiscountPercent')),
-        discount_percent:num(get('Discount_Percent','Discount Percent')),
-        disc_amount:num(get('Disc_Amount','Disc Amount','Discount Amount','INDV Amount')),
-        gst_base_amount:num(get('GST_Base_Amount','GST Base Amount','GST_Base')),
-        amount_to_customer:num(get('AmountToCustomer','Amount To Customer','GSV Amount','GSV','Amount')),
-        net_weight:num(get('Net_Weight','Net Weight')),
-        case_qty:num(get('Case_Qty','Case Qty')),
-        line_amount:num(get('Line_Amount','Line Amount')),
-        cgst:num(get('CGST')),sgst:num(get('SGST')),igst:num(get('IGST')),
-        gst_type:asText(get('GST_Type','GST Type')),hsn:asText(get('HSN','HSN Code')),
-        mrp_price:num(get('MRP_Price','MRP Price','MRP')),
-        posting_group:asText(get('Posting_Group','Posting Group')),
-        area_code:asText(get('AreaCode','Area Code','Area','Area Name','AREA NAME','Area_Name','AREA_NAME')),
-        region_name:asText(get('REGION','Region','region','Region Name','REGION NAME','Region_Name','REGION_NAME')),
-        business_group_name:asText(get('Business_Group_Name','Business Group Name')),
-        chain_name:asText(get('Chain_Name','Chain Name')),
-        tbi_zone_name:asText(get('TBI_Zone_Name','TBI Zone Name')),
-        ccity_code_name:asText(get('CCity_Code_Name','CCity Code Name')),
-        nkam_abm:asText(get('NKAM_ABM','NKAM / ABM','ABM','ABM Name')),
-        assesable_value:num(get('AssesableValue','AssessableValue','Assesable Value')),
-        sales_worker_responsible:asText(get('Sales_Worker_Responsible','Sales Worker Responsible')),
-        voucher:asText(get('Voucher')),
-        anchor_name:asText(get('AnchorName','Anchor Name','Anchor')),
-        anchor_zone_name:asText(get('AnchorZoneName','Anchor Zone Name','ANCHOR ZONENAME','Anchor Zone','AnchorZone')),
-        category_name:asText(get('CategoryName','Category Name')),
-        brand_basket:asText(get('Brand_Basket','Brand Basket')),
-        brand:asText(get('Brand','BrandName')),
-        brand_family:asText(get('BrandFamily','Brand Family')),
-        sku_group:asText(get('SKU_Group','SKU Group')),
-        pack_family:asText(get('PackFamily','Pack Family')),
-        brand_short_name:asText(get('BrandShortName','Brand Short Name')),
-        city_group:asText(get('City_Group','City Group')),
-        quantity_kg:num(get('Quantity_KG','Quantity KG')),
-        gsv_in_lakh:num(get('GSV IN LAKH','GSV_In_Lakh')),
-        mrp_value:num(get('MRP_Value','MRP Value')),
-        bg:asText(get('BG'))
-      };
-      batch.push({source_row_number:sourceRows,...structured,raw_data:safeRaw});
+      const loc=String(pick(raw,...aliases.cfa)||'').toUpperCase();
+      const cfa=/\\bALU\\b/.test(loc)?'ALU':(/\\bPAY\\b/.test(loc)?'PAY':(/\\bTVD\\b/.test(loc)?'TVD':'ALL'));
+      const shipCode=String(pick(raw,...aliases.shipCode)||'').trim();
+      const shipName=String(pick(raw,...aliases.shipName)||'').trim();
+      const amount=num(pick(raw,...aliases.amount));
+      const key=item+'|'+postingDate+'|'+cfa+'|'+shipCode;
+      let v=aggregate.get(key);
+      if(!v){v={item_id:item,posting_date:postingDate,month:postingDate.slice(0,7),cfa,ship_to_code:shipCode,ship_to_name:shipName,quantity:0,amount:0,amount_available:false,row_count:0};aggregate.set(key,v);}
+      v.quantity+=qty; v.row_count++;
+      if(amount!==null){v.amount+=amount;v.amount_available=true;}
+      if(!v.ship_to_name&&shipName)v.ship_to_name=shipName;
       count++;
-      if(batch.length===BATCH){await insert(c,'gsv_sales',id,batch);batch=[];}
-      if(count>0&&count%5000===0)console.log('[GSV PROGRESS] parsed='+count+' | sourceRows='+sourceRows+' | dateRange='+minDate+' to '+maxDate);
+      if(count%20000===0)console.log('[GSV PROGRESS] parsed='+count+' | aggregateRows='+aggregate.size+' | dateRange='+minDate+' to '+maxDate);
     }
     break;
   }
   if(!found)throw Error('GSV worksheet missing: expected '+GSV_SHEET+'; available worksheets: '+availableSheets.join(' | '));
-  if(!count)throw Error('GSV worksheet found but no valid rows: '+GSV_SHEET+'; sourceRows='+sourceRows+'; missingItem='+missingItem+'; invalidDate='+invalidDate+'; missingQty='+missingQty+'; samples='+JSON.stringify(sampleRows));
+  if(!count)throw Error('GSV worksheet found but no valid rows: '+GSV_SHEET+'; sourceRows='+sourceRows+'; missingItem='+missingItem+'; invalidDate='+invalidDate+'; missingQty='+missingQty);
   const invalidDateRate=sourceRows?invalidDate/sourceRows:1;
-  if(count<Number(process.env.MIN_GSV_ROWS||1000))throw Error('GSV validation failed: only '+count+' valid rows (minimum '+(process.env.MIN_GSV_ROWS||1000)+')');
+  if(count<Number(process.env.MIN_GSV_ROWS||1000))throw Error('GSV validation failed: only '+count+' valid rows');
   if(invalidDateRate>Number(process.env.MAX_GSV_INVALID_DATE_RATE||0.05))throw Error('GSV validation failed: invalid/missing dates in '+(invalidDateRate*100).toFixed(2)+'% of source rows');
-  if(!minDate||!maxDate)throw Error('GSV date coverage could not be established');
-  if(batch.length)await insert(c,'gsv_sales',id,batch);
-  return{rows:count,sourceRows,invalidDateRows:invalidDate,minDate,maxDate};
+  const values=Array.from(aggregate.values());
+  for(let i=0;i<values.length;i+=500){
+    const batch=values.slice(i,i+500).map(x=>({...x,refresh_id:id}));
+    await c.query(`INSERT INTO public.gsv_mbq_aggregate(refresh_id,item_id,posting_date,month,cfa,ship_to_code,ship_to_name,quantity,amount,amount_available,row_count)
+      SELECT refresh_id,item_id,posting_date::date,month,cfa,ship_to_code,ship_to_name,quantity,amount,amount_available,row_count
+      FROM jsonb_to_recordset($1::jsonb) AS x(refresh_id uuid,item_id text,posting_date text,month text,cfa text,ship_to_code text,ship_to_name text,quantity numeric,amount numeric,amount_available boolean,row_count integer)`,[JSON.stringify(batch)]);
+  }
+  console.log('[GSV AGGREGATE] compact rows='+values.length+' | sourceRows='+sourceRows+' | validRows='+count);
+  return{rows:count,sourceRows,invalidDateRows:invalidDate,minDate,maxDate,aggregateRows:values.length};
 }
 async function importSoh(c,id,file){
   const wb=XLSX.readFile(file,{cellDates:true}),name=wb.SheetNames.includes(SOH_SHEET)?SOH_SHEET:null;
@@ -316,6 +295,7 @@ async function main(){
   console.log('[IMPORT STAGE] downloads complete | GSV bytes='+gm.bytes+' | LIVE_SOH bytes='+sm.bytes+' | SHA256 calculated');
   const c=await pool.connect();let gid=null,sid=null,lockHeld=false,txOpen=false;const attempted=[];
   try{
+    await ensureSchema(c);
     if(process.env.SHARED_CACHE_REQUIRE_TEST_BRANCH==='true'){
       const guard=await c.query('SELECT marker FROM public.shared_cache_test_guard WHERE id=1');
       if(guard.rows[0]?.marker!=='only-this-test-branch')throw Error('Safety check failed: connection is not the isolated Neon test branch.');
@@ -343,7 +323,7 @@ async function main(){
       await c.query("UPDATE public.data_refresh_log SET row_count=$2,refresh_status='validated',completed_at=NOW(),validation_summary=$3::jsonb WHERE id=$1",[sid,n.rows,JSON.stringify({sheet:SOH_SHEET,sha256:sm.sha,...n})]);
       console.log('[IMPORT STAGE] LIVE SOH validated | rows='+n.rows+' | sourceRows='+n.sourceRows);
     }
-    if(gid)await c.query('ANALYZE public.gsv_sales');
+    if(gid)await c.query('ANALYZE public.gsv_mbq_aggregate');
     if(sid)await c.query('ANALYZE public.live_stock');
     const ng=gid||old.active_gsv_refresh_id,ns=sid||old.active_live_soh_refresh_id;
     if(!ng||!ns)throw Error('Both data sources must be imported and validated before first activation.');
