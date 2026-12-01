@@ -154,7 +154,7 @@ async function importGsv(c,id,file){
       if(!minDate||postingDate<minDate)minDate=postingDate;
       if(!maxDate||postingDate>maxDate)maxDate=postingDate;
       const loc=String(pick(raw,...aliases.cfa)||'').toUpperCase();
-      const cfa=/\\bALU\\b/.test(loc)?'ALU':(/\\bPAY\\b/.test(loc)?'PAY':(/\\bTVD\\b/.test(loc)?'TVD':'ALL'));
+      const cfa=/\bALU\b/.test(loc)?'ALU':(/\bPAY\b/.test(loc)?'PAY':(/\bTVD\b/.test(loc)?'TVD':'ALL'));
       const shipCode=String(pick(raw,...aliases.shipCode)||'').trim();
       const shipName=String(pick(raw,...aliases.shipName)||'').trim();
       const amount=num(pick(raw,...aliases.amount));
