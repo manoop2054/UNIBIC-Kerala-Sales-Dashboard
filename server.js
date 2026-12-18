@@ -339,7 +339,27 @@ async function buildGsvCacheFromGitHub(cachePath) {
 async function getCache(name, builder) {
   const cachePath = path.join(CACHE_DIR, name);
   const refreshMs = Math.max(60_000, Number(process.env.SALES_CACHE_REFRESH_MS || 15 * 60 * 1000));
-  const useNeon = !name.startsWith('gsv') && sharedCache.isConfigured && await isSharedCacheEnabled().catch(() => false);
+  const kind = name.startsWith('gsv') ? 'gsv' : 'soh';
+  let activeVersion = null;
+  let useNeon = sharedCache.isConfigured && await isSharedCacheEnabled().catch(() => false);
+  if (useNeon) {
+    try {
+      activeVersion = await sharedCache.getActiveDatasetVersion(kind);
+      const release = await githubReleaseMetadata();
+      const assetName = kind === 'gsv' ? 'KL.LIVE.GSV.LINK-MANOOB.xlsx' : 'LIVE.STOCK.xlsb';
+      const asset = release.assets.find(item => item.name === assetName);
+      const expectedChecksum = String(asset && asset.digest || '').replace(/^sha256:/i, '').toLowerCase();
+      if (!expectedChecksum || String(activeVersion.checksum || '').toLowerCase() !== expectedChecksum) {
+        console.warn('Neon cache is behind the latest GitHub Release; selecting GitHub fallback:', name);
+        useNeon = false;
+        activeVersion = null;
+      }
+    } catch (error) {
+      console.warn('Neon cache unavailable; selecting GitHub fallback:', name, error.message);
+      useNeon = false;
+      activeVersion = null;
+    }
+  }
   const sourceMode = useNeon ? 'neon' : 'github';
   const sourceMarker = cachePath + '.source';
   let exists = false;
@@ -350,23 +370,14 @@ async function getCache(name, builder) {
     try { const parsed = JSON.parse(marker); cachedSource = parsed.source || ''; cachedRefreshId = parsed.refreshId || null; }
     catch (_) { cachedSource = marker; }
   } catch (_) {}
-  let activeVersion = null;
-  if (useNeon) {
-    const kind = name.startsWith('gsv') ? 'gsv' : 'soh';
-    try { activeVersion = await sharedCache.getActiveDatasetVersion(kind); }
-    catch (error) { console.warn('Neon cache version check failed:', name, error.message); }
-  }
   try {
     const stat = await fs.promises.stat(cachePath);
     exists = stat.isFile();
     const versionChanged = useNeon && activeVersion && cachedRefreshId !== activeVersion.refreshId;
     stale = !exists || cachedSource !== sourceMode || Boolean(versionChanged) || (Date.now() - stat.mtimeMs) >= refreshMs;
-    // If Neon is temporarily unreachable, keep serving the last verified local
-    // cache. The next request will check Neon again and refresh when reachable.
-    if (useNeon && !activeVersion && exists) {
-      stale = false;
-      console.warn('Neon version check unavailable; serving last known-good local cache:', name);
-    }
+    // When Neon is unavailable or stale, sourceMode is GitHub and this
+    // builder refreshes the cache from the latest release instead.
+
   } catch (_) {}
   if (!stale) return cachePath;
   if (!inFlight.has(name)) {
@@ -414,8 +425,18 @@ async function buildSohCacheFromGitHub(cachePath) {
 
 
 async function buildGsvCache(cachePath) {
-  // Neon stores GSV as an aggregate, not invoice-level raw records. Keep the
-  // raw GSV cache on GitHub so detailed dashboard tabs remain complete.
+  if (sharedCache.isConfigured && await isSharedCacheEnabled()) {
+    try {
+      const result = await sharedCache.writeActiveDatasetJson('gsv', cachePath, normalizeRow);
+      console.log('DATA SOURCE: NEON FULL-DETAIL CACHE | GSV rows:', result.rows,
+        '| NEON CACHE UPDATED:', result.loadedAt || 'unknown',
+        '| REFRESH ID:', result.refreshId, '| RELEASE:', result.releaseTag || 'unknown',
+        '| CHECKSUM:', result.checksum || 'unknown');
+      return result;
+    } catch (error) {
+      console.warn('GSV Neon full-detail cache unavailable; falling back to latest GitHub Release:', error.message);
+    }
+  }
   return buildGsvCacheFromGitHub(cachePath);
 }
 
@@ -427,13 +448,6 @@ async function buildSohCache(cachePath) {
       return result;
     } catch (error) {
       console.warn('LIVE SOH Neon shared cache unavailable:', error.message);
-      try {
-        const stat = await fs.promises.stat(cachePath);
-        if (stat.isFile() && stat.size > 0) {
-          console.warn('LIVE SOH: preserving last known-good local cache; Neon will be checked again on the next request.');
-          return { source: 'github', reusedLastGood: true };
-        }
-      } catch (_) {}
     }
   }
   return buildSohCacheFromGitHub(cachePath);
