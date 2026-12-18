@@ -9910,7 +9910,7 @@ async function csLoadHistory(){
  try{
   const r=await fetch('/api/control-statement/history?anchor='+encodeURIComponent(anchor),{credentials:'same-origin',cache:'no-store'});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'History unavailable');
-  csHistory=d.entries||[];csRenderHistory();
+  csHistory=d.entries||[];csRenderHistory();csKpis();
  }catch(e){csHistory=[];$cs('csHistory').innerHTML='<tr><td colspan="9">'+csEsc(e.message)+'</td></tr>';}
 }
 function csApplyOpening(){
@@ -9979,7 +9979,7 @@ function csBind(){
  $cs('csEntryDate').addEventListener('change',()=>{csApplyOpening();csRender();});
  $cs('csSave').addEventListener('click',csSave);$cs('csExport').addEventListener('click',csExport);
  $cs('csMonth').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));const ed=$cs('csEntryDate').value;if(!ed||ed.slice(0,7)!==y+'-'+String(m).padStart(2,'0'))$cs('csEntryDate').value=csDate(new Date(y,m-1,1));});
- $cs('csYear').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));});
+ $cs('csYear').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));const ed=$cs('csEntryDate').value;if(!ed||ed.slice(0,7)!==y+'-'+String(m).padStart(2,'0'))$cs('csEntryDate').value=csDate(new Date(y,m-1,1));});
 }
 window.addEventListener('gsv-data-ready',csInit);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{csInit();csBind();});
