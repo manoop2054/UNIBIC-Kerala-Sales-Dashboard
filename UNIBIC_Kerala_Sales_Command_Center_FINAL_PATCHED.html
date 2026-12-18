@@ -282,6 +282,7 @@ function refreshAllDataViews(){
   }catch(e){console.warn('report',e)}
   try{ renderINDV(); }catch(e){console.warn('INDV',e)}
   try{ renderWarehouseMini(); }catch(e){console.warn('SOH mini',e)}
+  try{ csInit(); }catch(e){console.warn('CONTROL STATEMENT init',e)}
 }
 
 /* Final API loader */
