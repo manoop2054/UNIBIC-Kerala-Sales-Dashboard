@@ -427,12 +427,16 @@ async function buildSohCacheFromGitHub(cachePath) {
 async function buildGsvCache(cachePath) {
   if (sharedCache.isConfigured && await isSharedCacheEnabled()) {
     try {
-      const result = await sharedCache.writeActiveDatasetJson('gsv', cachePath, normalizeRow);
-      console.log('DATA SOURCE: NEON FULL-DETAIL CACHE | GSV rows:', result.rows,
-        '| NEON CACHE UPDATED:', result.loadedAt || 'unknown',
-        '| REFRESH ID:', result.refreshId, '| RELEASE:', result.releaseTag || 'unknown',
-        '| CHECKSUM:', result.checksum || 'unknown');
-      return result;
+      const activeVersion = await sharedCache.getActiveDatasetVersion('gsv');
+      if (await isNeonDatasetCurrent('gsv', activeVersion)) {
+        const result = await sharedCache.writeActiveDatasetJson('gsv', cachePath, normalizeRow);
+        console.log('DATA SOURCE: NEON FULL-DETAIL CACHE | GSV rows:', result.rows,
+          '| NEON CACHE UPDATED:', result.loadedAt || 'unknown',
+          '| REFRESH ID:', result.refreshId, '| RELEASE:', result.releaseTag || 'unknown',
+          '| CHECKSUM:', result.checksum || 'unknown');
+        return result;
+      }
+      console.warn('GSV Neon cache checksum does not match latest GitHub Release; using GitHub.');
     } catch (error) {
       console.warn('GSV Neon full-detail cache unavailable; falling back to latest GitHub Release:', error.message);
     }
@@ -443,9 +447,13 @@ async function buildGsvCache(cachePath) {
 async function buildSohCache(cachePath) {
   if (sharedCache.isConfigured && await isSharedCacheEnabled()) {
     try {
-      const result = await sharedCache.writeActiveDatasetJson('soh', cachePath);
-      console.log('DATA SOURCE: NEON CACHE | LIVE SOH rows:', result.rows, '| NEON CACHE UPDATED:', result.loadedAt || 'unknown', '| REFRESH ID:', result.refreshId, '| RELEASE:', result.releaseTag || 'unknown', '| CHECKSUM:', result.checksum || 'unknown', '|', await githubReleaseAssetTimes());
-      return result;
+      const activeVersion = await sharedCache.getActiveDatasetVersion('soh');
+      if (await isNeonDatasetCurrent('soh', activeVersion)) {
+        const result = await sharedCache.writeActiveDatasetJson('soh', cachePath);
+        console.log('DATA SOURCE: NEON CACHE | LIVE SOH rows:', result.rows, '| NEON CACHE UPDATED:', result.loadedAt || 'unknown', '| REFRESH ID:', result.refreshId, '| RELEASE:', result.releaseTag || 'unknown', '| CHECKSUM:', result.checksum || 'unknown', '|', await githubReleaseAssetTimes());
+        return result;
+      }
+      console.warn('LIVE SOH Neon cache checksum does not match latest GitHub Release; using GitHub.');
     } catch (error) {
       console.warn('LIVE SOH Neon shared cache unavailable:', error.message);
     }
