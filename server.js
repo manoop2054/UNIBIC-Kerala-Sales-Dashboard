@@ -11,6 +11,7 @@ const XLSX = require('xlsx');
 const ExcelJS = require('exceljs');
 const { getAccessControlPool, initializeAccessControlDatabase, getAccessControlDatabaseStatus } = require('./employee-access-control/postgres-db');
 const { mountAccessControlRoutes } = require('./employee-access-control/access-control-routes');
+const { mountControlStatementRoutes } = require('./control-statement-routes');
 const { createDashboardSessionGuard, sendScopedJsonCache } = require('./employee-access-control/dashboard-data-security');
 const sharedCache = require('./shared-cache/read-from-neon');
 const sharedCacheControl = require('./shared-cache/manual-control');
@@ -657,6 +658,13 @@ app.post('/api/chat', requireChatSession, async (req, res) => {
     console.warn('Gemini chatbot unavailable:', error.name || 'request error');
     res.status(502).json({ error: 'Gemini unavailable; local chatbot fallback remains available.' });
   }
+});
+
+mountControlStatementRoutes(app, {
+  middleware: requireDashboardSession,
+  getPool: getAccessControlPool,
+  initializeDatabase: initializeAccessControlDatabase,
+  getDatabaseStatus: getAccessControlDatabaseStatus
 });
 
 mountAccessControlRoutes(app, {
