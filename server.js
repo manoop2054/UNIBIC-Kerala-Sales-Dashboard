@@ -374,7 +374,7 @@ async function getCache(name, builder) {
     const stat = await fs.promises.stat(cachePath);
     exists = stat.isFile();
     const versionChanged = useNeon && activeVersion && cachedRefreshId !== activeVersion.refreshId;
-    stale = !exists || cachedSource !== sourceMode || Boolean(versionChanged) || (Date.now() - stat.mtimeMs) >= refreshMs;
+    stale = !exists || cachedSource !== sourceMode || Boolean(versionChanged) || (sourceMode === 'github' && (Date.now() - stat.mtimeMs) >= refreshMs);
     // When Neon is unavailable or stale, sourceMode is GitHub and this
     // builder refreshes the cache from the latest release instead.
 
