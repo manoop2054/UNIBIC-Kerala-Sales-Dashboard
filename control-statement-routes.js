@@ -37,18 +37,23 @@ function mountControlStatementRoutes(app, { middleware, getPool, initializeDatab
   app.get('/api/control-statement/history', middleware, permission, async (req, res) => {
     try {
       const anchor = cleanText(req.query.anchor, 160);
+      const area = cleanText(req.query.area, 120);
+      const distributor = cleanText(req.query.distributor, 200);
       const year = Number(req.query.year);
       const month = Number(req.query.month);
-      if (!anchor) return res.status(400).json({ error: 'Anchor is required.' });
+      if (!anchor) return res.status(400).json({ error: 'Anchor Zone is required.' });
       const result = await req.controlPool.query(
         `SELECT id, anchor_name, distributor_name, period_year, period_month, entry_date,
                 entry_mode, opening_mode, snapshot_data, created_by, created_at, region, area, anchor_zone
          FROM control_statement_entries
          WHERE anchor_name=$1 AND ($2::int IS NULL OR period_year=$2)
            AND ($3::int IS NULL OR period_month=$3)
+           AND ($4::text IS NULL OR area=$4)
+           AND ($5::text IS NULL OR distributor_name=$5)
          ORDER BY created_at DESC, id DESC LIMIT 1000`,
         [anchor, Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : null,
-         Number.isInteger(month) && month >= 1 && month <= 12 ? month : null]
+         Number.isInteger(month) && month >= 1 && month <= 12 ? month : null,
+         area || null, distributor || null]
       );
       const visible = result.rows.filter(row => req.isProtectedSuperAdmin === true || rowMatchesScopes({ REGION: row.region, Area: row.area, AnchorZoneName: row.anchor_zone }, req.dataScopes));
       res.setHeader('Cache-Control', 'no-store');
