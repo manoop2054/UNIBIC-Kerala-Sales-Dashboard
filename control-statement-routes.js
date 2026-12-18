@@ -5,9 +5,9 @@ const { rowMatchesScopes } = require('./employee-access-control/dashboard-data-s
 function cleanText(value, max = 240) {
   return String(value == null ? '' : value).trim().slice(0, max);
 }
-function numeric(value, label) {
+function numeric(value, label, allowNegative = false) {
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0 || n > 1e9) throw new Error('Invalid ' + label);
+  if (!Number.isFinite(n) || (!allowNegative && n < 0) || Math.abs(n) > 1e9) throw new Error('Invalid ' + label);
   return n;
 }
 function mountControlStatementRoutes(app, { middleware, getPool, initializeDatabase, getDatabaseStatus }) {
@@ -82,7 +82,7 @@ function mountControlStatementRoutes(app, { middleware, getPool, initializeDatab
         skuGroup: cleanText(r.skuGroup, 120),
         mrp: numeric(r.mrp, 'MRP'),
         description: cleanText(r.description, 300),
-        primarySales: numeric(r.primarySales, 'Primary Sales'),
+        primarySales: numeric(r.primarySales, 'Primary Sales', true),
         openingStock: numeric(r.openingStock, 'Opening Stock'),
         closingStock: numeric(r.closingStock, 'Closing Stock')
       }));
