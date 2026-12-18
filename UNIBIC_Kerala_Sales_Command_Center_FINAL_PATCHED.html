@@ -9907,31 +9907,81 @@ function csUpdateDistributors(preferredDistributor=''){
  if(names.includes(preferredDistributor))el.value=preferredDistributor;else if(names.length===1)el.value=names[0];
 }
 function csKey(r,mode){return mode==='group'?String(r.skuGroup||'UNMAPPED'):String(r.skuCode||'')+'|'+String(r.mrp||0);}
+function csSourceField(row,names){
+ const normKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ for(const name of names){
+  if(row&&row[name]!==undefined&&row[name]!==null&&String(row[name]).trim()!=='')return row[name];
+ }
+ const wanted=names.map(normKey);
+ const keys=Object.keys(row||{});
+ const hit=keys.find(k=>wanted.includes(normKey(k)));
+ if(hit)return row[hit];
+ // Source exports sometimes carry the SKU Group heading with extra suffix/prefix text.
+ const groupKey=keys.find(k=>{const n=normKey(k);return (n.includes('skugroup')||n==='cj')&&String(row[k]??'').trim()!=='';});
+ return groupKey?row[groupKey]:'';
+}
 function csBuild(){
  const anchor=$cs('csAnchor').value,area=$cs('csArea').value,distributor=$cs('csDistributor').value,from=$cs('csFrom').value,to=$cs('csTo').value,mode=$cs('csMode').value;
  if(!anchor){$cs('csNotice').textContent='Please select an Anchor Zone.';return;}
  if(!area){$cs('csNotice').textContent='Please select an Area for this Anchor Zone.';return;}
  if(!distributor){$cs('csNotice').textContent='Please select a Distributor / CFA.';return;}
- const selected=(gsvRows||[]).filter(r=>{
-  const a=String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim(),ar=String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim(),db=String(r.__dbrName||r.DBR_Name||r['DBR Name']||r.Sell_to_Customer_Name||r.CFA||r['CFA Name']||'').trim();
+ const belongsToDistributor=r=>{
+  const a=String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim();
+  const ar=String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim();
+  const db=String(r.__dbrName||r.DBR_Name||r['DBR Name']||r.Sell_to_Customer_Name||r.CFA||r['CFA Name']||'').trim();
+  return a===anchor&&ar===area&&db===distributor;
+ };
+ const allDistributorRows=(gsvRows||[]).filter(belongsToDistributor);
+ const selected=allDistributorRows.filter(r=>{
   const d=csDate(r.__date||r.PostingDate||r['Posting Date']);
-  return a===anchor&&ar===area&&db===distributor&&d&&(!from||d>=from)&&(!to||d<=to);
+  return d&&(!from||d>=from)&&(!to||d<=to);
  });
- const map=new Map();
+ // Use the distributor's full historical item catalogue, not only items billed in the selected period.
+ // This keeps unbilled SKUs available for Opening/Closing Stock entry.
+ const catalog=new Map();
+ const addCatalog=(r)=>{
+  const skuCode=String(r.__itemCode||csSourceField(r,['ItemId','Item ID','Item Code','ItemCode','ITEMID'])||'').trim();
+  const description=String(r.__desc||csSourceField(r,['Description','Item Description','DESCRIPTION'])||'').trim();
+  const mrp=csNum(r.__mrp??csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice','Item MRP','Unit MRP']));
+  const skuGroup=String(r.__skuGroup||csSourceField(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
+  if(!skuCode&&!description)return;
+  const key=(skuCode||description)+'|'+mrp;
+  const old=catalog.get(key)||{skuCode,skuGroup,description,mrp};
+  if(!old.skuGroup&&skuGroup)old.skuGroup=skuGroup;
+  if(!old.description&&description)old.description=description;
+  if(!old.mrp&&mrp)old.mrp=mrp;
+  catalog.set(key,old);
+ };
+ allDistributorRows.forEach(addCatalog);
+ // Enrich missing SKU Group/description/MRP from LIVE SOH master rows by item code and MRP.
+ const sohByItem=new Map();
+ (soh||[]).forEach(r=>{
+  const code=String(csSourceField(r,['ITEMID','ItemID','Item Id','Item Code','ITEM CODE'])||'').trim();
+  if(!code)return;
+  const arr=sohByItem.get(code)||[];arr.push(r);sohByItem.set(code,arr);
+ });
+ catalog.forEach(item=>{
+  const matches=sohByItem.get(item.skuCode)||[];
+  const match=matches.find(r=>!item.mrp||csNum(csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice']))===item.mrp)||matches[0];
+  if(match){
+   if(!item.skuGroup)item.skuGroup=String(csSourceField(match,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','CJ'])||'').trim();
+   if(!item.description)item.description=String(csSourceField(match,['DESCRIPTION','Description','ITEM DESCRIPTION'])||'').trim();
+   if(!item.mrp)item.mrp=csNum(csSourceField(match,['MRP','MRP_Price','MRP Price','MRPPrice']));
+  }
+ });
+ const salesByKey=new Map();
  selected.forEach(r=>{
-  const skuCode=String(r.__itemCode||r.ItemId||r['Item ID']||r['Item Code']||'').trim();
-  const skuGroup=String(r.__skuGroup||r.SKUGroup||r['SKU Group']||r['SKU Group Name']||r.CJ||r['CJ']||'').trim();
-  const description=String(r.__desc||r.Description||r['Item Description']||'').trim();
-  const mrp=csNum(r.__mrp??r.MRP_Price??r['MRP Price']??r.MRP??r.MRPPrice??r['Item MRP']??r['Unit MRP']);
-  // Group mode keeps the SKU Group, Description and MRP detail while suppressing individual item codes.
-  // A group can contain multiple descriptions/MRPs, so each distinct detail combination gets its own row.
-  const key=mode==='group'?[skuGroup||'UNMAPPED',description,mrp].join('|'):(skuCode+'|'+mrp);
-  if(!map.has(key))map.set(key,{key,skuCode:mode==='group'?'':skuCode,skuGroup,description,mrp,primarySales:0,openingStock:null,closingStock:null});
-  map.get(key).primarySales+=csNum(r.__cbb??r.QuantityinCBO??r['Quantity in CBO']??r.CBB);
+  const code=String(r.__itemCode||csSourceField(r,['ItemId','Item ID','Item Code','ItemCode'])||'').trim();
+  const description=String(r.__desc||csSourceField(r,['Description','Item Description'])||'').trim();
+  const mrp=csNum(r.__mrp??csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice']));
+  const key=(code||description)+'|'+mrp;
+  salesByKey.set(key,(salesByKey.get(key)||0)+csNum(r.__cbb??r.QuantityinCBO??r['Quantity in CBO']??r.CBB));
  });
- csRows=[...map.values()].sort((a,b)=>(a.skuGroup||'').localeCompare(b.skuGroup||'')||(a.skuCode||'').localeCompare(b.skuCode||''));
+ csRows=[...catalog.entries()].map(([key,item])=>({...item,key,primarySales:salesByKey.get(key)||0,openingStock:null,closingStock:null}))
+  .sort((a,b)=>(a.skuGroup||'').localeCompare(b.skuGroup||'')||(a.description||'').localeCompare(b.description||'')||a.mrp-b.mrp);
  csPopulateRowFilters();
- $cs('csNotice').textContent=selected.length.toLocaleString('en-IN')+' GSV rows loaded for '+csEsc(area)+' / '+csEsc(distributor)+'. Primary Sales is calculated from CBB for the selected date range.';
+ const ungrouped=csRows.filter(r=>!r.skuGroup).length;
+ $cs('csNotice').textContent=csRows.length.toLocaleString('en-IN')+' catalogue item rows loaded for '+csEsc(area)+' / '+csEsc(distributor)+', including unbilled items. '+selected.length.toLocaleString('en-IN')+' GSV rows contributed Primary Sales for the selected date range.'+(ungrouped?' '+ungrouped+' rows still have no SKU Group in the available GSV/LIVE SOH source.':'');
  csLoadHistory().then(()=>{csApplyOpening();csRender();});
 }
 async function csLoadHistory(){
