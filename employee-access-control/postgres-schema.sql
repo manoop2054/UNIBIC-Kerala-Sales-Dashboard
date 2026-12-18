@@ -139,6 +139,9 @@ CREATE TABLE IF NOT EXISTS control_statement_entries (
   opening_mode TEXT NOT NULL CHECK (opening_mode IN ('automatic','manual')),
   snapshot_data JSONB NOT NULL,
   created_by TEXT NOT NULL,
+  region TEXT,
+  area TEXT,
+  anchor_zone TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_control_statement_history
