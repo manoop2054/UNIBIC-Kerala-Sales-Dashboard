@@ -9975,11 +9975,26 @@ function csBuild(){
   const code=String(r.__itemCode||csSourceField(r,['ItemId','Item ID','Item Code','ItemCode'])||'').trim();
   const description=String(r.__desc||csSourceField(r,['Description','Item Description'])||'').trim();
   const mrp=csNum(r.__mrp??csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice']));
-  const key=(code||description)+'|'+mrp;
+  const itemKey=(code||description)+'|'+mrp;
+  const item=catalog.get(itemKey);
+  const group=String(item?.skuGroup||r.__skuGroup||csSourceField(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','CJ'])||'').trim();
+  const key=mode==='group'?group+'|'+mrp:itemKey;
+  if(mode==='group'&&!group)return;
   salesByKey.set(key,(salesByKey.get(key)||0)+csNum(r.__cbb??r.QuantityinCBO??r['Quantity in CBO']??r.CBB));
  });
- csRows=[...catalog.entries()].map(([key,item])=>({...item,key,primarySales:salesByKey.get(key)||0,openingStock:null,closingStock:null}))
-  .sort((a,b)=>(a.skuGroup||'').localeCompare(b.skuGroup||'')||(a.description||'').localeCompare(b.description||'')||a.mrp-b.mrp);
+ if(mode==='group'){
+  const grouped=new Map();
+  catalog.forEach(item=>{
+   const group=String(item.skuGroup||'').trim();
+   if(!group)return;
+   const key=group+'|'+item.mrp;
+   if(!grouped.has(key))grouped.set(key,{skuCode:'',skuGroup:group,description:'',mrp:item.mrp});
+  });
+  csRows=[...grouped.entries()].map(([key,item])=>({...item,key,primarySales:salesByKey.get(key)||0,openingStock:null,closingStock:null}));
+ }else{
+  csRows=[...catalog.entries()].map(([key,item])=>({...item,key,primarySales:salesByKey.get(key)||0,openingStock:null,closingStock:null}));
+ }
+ csRows.sort((a,b)=>(a.skuGroup||'').localeCompare(b.skuGroup||'')||a.mrp-b.mrp||(a.description||'').localeCompare(b.description||''));
  csPopulateRowFilters();
  const ungrouped=csRows.filter(r=>!r.skuGroup).length;
  $cs('csNotice').textContent=csRows.length.toLocaleString('en-IN')+' catalogue item rows loaded for '+csEsc(area)+' / '+csEsc(distributor)+', including unbilled items. '+selected.length.toLocaleString('en-IN')+' GSV rows contributed Primary Sales for the selected date range.'+(ungrouped?' '+ungrouped+' rows still have no SKU Group in the available GSV/LIVE SOH source.':'');
@@ -10024,13 +10039,13 @@ function csRender(){
  const body=$cs('csRows'),mode=$cs('csOpeningMode').value,visible=csVisibleRows();
  if(!csRows.length){body.innerHTML='<tr><td colspan="10">No GSV sales rows match this Anchor and date range.</td></tr>';csKpis();return;}
  const header=body.closest('table').querySelector('thead tr');
- header.innerHTML=(mode==='group'?'<th>SKU Group</th>':'<th>SKU Code</th><th>SKU Group</th>')+'<th>Description</th><th>MRP</th><th>Primary Sales (CBB)</th><th>Opening Stock</th><th>Closing Stock</th><th>Available Stock</th><th>Stock Movement</th><th>Movement %</th>';
+ header.innerHTML=(mode==='group'?'<th>SKU Group</th>':'<th>SKU Code</th><th>SKU Group</th><th>Description</th>')+'<th>MRP</th><th>Primary Sales (CBB)</th><th>Opening Stock</th><th>Closing Stock</th><th>Available Stock</th><th>Stock Movement</th><th>Movement %</th>';
  body.innerHTML=visible.map(({row:r,index:i})=>{
   const available=csNum(r.openingStock)+r.primarySales,movement=available-csNum(r.closingStock),pct=available?movement/available*100:0;
   const openingEditable=mode==='manual';
-  const identity=mode==='group'?'<td>'+csEsc(r.skuGroup)+'</td>':'<td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td>';
-  return '<tr>'+identity+'<td>'+csEsc(r.description)+'</td><td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
- }).join('')||'<tr><td colspan="10">No rows match the selected MRP / SKU Group filters.</td></tr>';
+  const identity=mode==='group'?'<td>'+csEsc(r.skuGroup)+'</td>':'<td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td><td>'+csEsc(r.description)+'</td>';
+  return '<tr>'+identity+'<td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
+ }).join('')||'<tr><td colspan="9">No rows match the selected MRP / SKU Group filters.</td></tr>';
  body.querySelectorAll('[data-cs-open]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csOpen)].openingStock=el.value===''?null:csNum(el.value);csRender();}));
  body.querySelectorAll('[data-cs-close]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csClose)].closingStock=el.value===''?null:csNum(el.value);csRender();}));
  csKpis();
@@ -10071,7 +10086,7 @@ async function csExport(){
  const area=$cs('csArea').value;
  const summary=[{AnchorZone:anchorZone,Area:area,Distributor:distributor,Month:csMonths[month-1],Year:year,FromDate:$cs('csFrom').value,ToDate:$cs('csTo').value,EntryDate:$cs('csEntryDate').value,EntryMode:entryMode,MRPFilter:$cs('csMrpFilter').value||'All',SKUGroupFilter:$cs('csSkuGroupFilter').value||'All',OpeningStockMode:openingMode,OpeningStock:opening,PrimarySalesCBB:primary,AvailableStock:available,ClosingStock:closing,StockMovement:movement,StockMovementPct:available?movement/available*100:0}];
  const visible=csVisibleRows().map(x=>x.row);
- const details=visible.map(r=>({AnchorZone:anchorZone,Area:area,Distributor:distributor,Year:year,Month:csMonths[month-1],FromDate:$cs('csFrom').value,ToDate:$cs('csTo').value,EntryMode:entryMode,...(entryMode==='group'?{}:{SKUCode:r.skuCode}),SKUGroup:r.skuGroup,MRP:r.mrp,Description:r.description,PrimarySalesCBB:r.primarySales,OpeningStock:r.openingStock,AvailableStock:csNum(r.openingStock)+r.primarySales,ClosingStock:r.closingStock,StockMovement:csNum(r.openingStock)+r.primarySales-csNum(r.closingStock),MovementPct:(csNum(r.openingStock)+r.primarySales)?(csNum(r.openingStock)+r.primarySales-csNum(r.closingStock))/(csNum(r.openingStock)+r.primarySales)*100:0}));
+ const details=visible.map(r=>({AnchorZone:anchorZone,Area:area,Distributor:distributor,Year:year,Month:csMonths[month-1],FromDate:$cs('csFrom').value,ToDate:$cs('csTo').value,EntryMode:entryMode,...(entryMode==='group'?{}:{SKUCode:r.skuCode,Description:r.description}),SKUGroup:r.skuGroup,MRP:r.mrp,PrimarySalesCBB:r.primarySales,OpeningStock:r.openingStock,AvailableStock:csNum(r.openingStock)+r.primarySales,ClosingStock:r.closingStock,StockMovement:csNum(r.openingStock)+r.primarySales-csNum(r.closingStock),MovementPct:(csNum(r.openingStock)+r.primarySales)?(csNum(r.openingStock)+r.primarySales-csNum(r.closingStock))/(csNum(r.openingStock)+r.primarySales)*100:0}));
  const history=csHistory.flatMap(e=>((e.snapshot_data&&e.snapshot_data.rows)||[]).map(r=>({SavedAt:e.created_at,EntryDate:csDate(e.entry_date),AnchorZone:e.anchor_zone||e.anchor_name,Area:e.area,Distributor:e.distributor_name,Year:e.period_year,Month:e.period_month,EntryMode:e.entry_mode,OpeningStockMode:e.opening_mode,SKUCode:r.skuCode,SKUGroup:r.skuGroup,MRP:r.mrp,Description:r.description,PrimarySalesCBB:r.primarySales,OpeningStock:r.openingStock,AvailableStock:csNum(r.openingStock)+csNum(r.primarySales),ClosingStock:r.closingStock,StockMovement:csNum(r.openingStock)+csNum(r.primarySales)-csNum(r.closingStock)})));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summary),'CONTROL SUMMARY');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(details),'DETAILED STOCK');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(history),'ENTRY HISTORY');
  XLSX.writeFile(wb,'CONTROL_STATEMENT_'+anchorZone.replace(/[^a-z0-9]/gi,'_')+'_'+year+'_'+month+'.xlsx');
