@@ -9940,7 +9940,7 @@ function csKpis(){
  const opening=csRows.reduce((a,r)=>a+csNum(r.openingStock),0),primary=csRows.reduce((a,r)=>a+r.primarySales,0),closing=csRows.reduce((a,r)=>a+csNum(r.closingStock),0),available=opening+primary,movement=available-closing;
  $cs('csKOpening').textContent=csFmt(opening);$cs('csKPrimary').textContent=csFmt(primary);$cs('csKAvailable').textContent=csFmt(available);$cs('csKClosing').textContent=csFmt(closing);$cs('csKMovement').textContent=csFmt(movement);$cs('csKMovementPct').textContent=(available?movement/available*100:0).toFixed(1)+'%';
  const missing=csRows.some(r=>r.openingStock===null),pending=csRows.some(r=>r.closingStock===null),increase=closing>available;
- const flags=[];if(pending)flags.push('Entry Pending');if(missing)flags.push('Missing Previous Closing Stock');if(increase)flags.push('Closing Stock Increase');if(csHistory.length)flags.push('Previous Entry Available');
+ const flags=[];if(pending)flags.push('Entry Pending');if(missing)flags.push('Missing Previous Closing Stock');if(increase)flags.push('Closing Stock Increase');if(csHistory.some(e=>csDate(e.entry_date)<$cs('csEntryDate').value))flags.push('Previous Entry Available');if(!csRows.length)flags.push('Entry Pending');
  $cs('csAlerts').textContent=flags.length?flags.join(' • '):'No alerts';
 }
 function csRenderHistory(){
@@ -9965,7 +9965,7 @@ async function csSave(){
 }
 function csExport(){
  if(!window.XLSX||!csRows.length)return alert('No statement data available for export.');
- const summary=[{Anchor:$cs('csAnchor').value,Distributor:$cs('csDistributor').value,Month:csMonths[Number($cs('csMonth').value)-1],Year:$cs('csYear').value,OpeningStock:csRows.reduce((a,r)=>a+csNum(r.openingStock),0),PrimarySales:csRows.reduce((a,r)=>a+r.primarySales,0),AvailableStock:csRows.reduce((a,r)=>a+csNum(r.openingStock)+r.primarySales,0),ClosingStock:csRows.reduce((a,r)=>a+csNum(r.closingStock),0)}];
+ const summary=[{Anchor:$cs('csAnchor').value,Distributor:$cs('csDistributor').value,Month:csMonths[Number($cs('csMonth').value)-1],Year:$cs('csYear').value,OpeningStock:csRows.reduce((a,r)=>a+csNum(r.openingStock),0),PrimarySales:csRows.reduce((a,r)=>a+r.primarySales,0),AvailableStock:csRows.reduce((a,r)=>a+csNum(r.openingStock)+r.primarySales,0),ClosingStock:csRows.reduce((a,r)=>a+csNum(r.closingStock),0),StockMovement:csRows.reduce((a,r)=>a+csNum(r.openingStock)+r.primarySales-csNum(r.closingStock),0),StockMovementPct:(csRows.reduce((a,r)=>a+csNum(r.openingStock)+r.primarySales,0)?csRows.reduce((a,r)=>a+csNum(r.openingStock)+r.primarySales-csNum(r.closingStock),0)/csRows.reduce((a,r)=>a+csNum(r.openingStock)+r.primarySales,0)*100:0)}];
  const details=csRows.map(r=>({...r,availableStock:csNum(r.openingStock)+r.primarySales,stockMovement:csNum(r.openingStock)+r.primarySales-csNum(r.closingStock)}));
  const history=csHistory.map(e=>({SavedAt:e.created_at,EntryDate:e.entry_date,Anchor:e.anchor_name,Distributor:e.distributor_name,Mode:e.entry_mode,Snapshot:e.snapshot_data}));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summary),'CONTROL SUMMARY');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(details),'DETAILED STOCK');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(history),'ENTRY HISTORY');
