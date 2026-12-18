@@ -9873,7 +9873,8 @@ function csInit(){
  if(!m.options.length)m.innerHTML=csMonths.map((x,i)=>'<option value="'+(i+1)+'">'+x+'</option>').join('');
  if(!y.options.length)y.innerHTML=Array.from({length:7},(_,i)=>now.getFullYear()-3+i).map(x=>'<option>'+x+'</option>').join('');
  if(!m.value)m.value=String(now.getMonth()+1);if(!y.value)y.value=String(now.getFullYear());
- if(!$cs('csFrom').value){const first=new Date(now.getFullYear(),now.getMonth(),1),last=new Date(now.getFullYear(),now.getMonth()+1,0);$cs('csFrom').value=csDate(first);$cs('csTo').value=csDate(last);$cs('csEntryDate').value=csDate(now);}
+ if(!$cs('csFrom').value){const first=new Date(now.getFullYear(),now.getMonth(),1),last=new Date(now.getFullYear(),now.getMonth()+1,0);$cs('csFrom').value=csDate(first);$cs('csTo').value=csDate(last);}
+ if(!csInitialized)$cs('csEntryDate').value=csDate(now);
  const anchors=[...new Set((gsvRows||[]).map(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()).filter(Boolean))].sort();
  $cs('csAnchor').innerHTML='<option value="">Select Anchor Zone</option>'+anchors.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
  if(anchors.includes(oldAnchor))$cs('csAnchor').value=oldAnchor;
@@ -10008,8 +10009,8 @@ function csBind(){
  $cs('csOpeningMode').addEventListener('change',()=>{csApplyOpening();csRender();});
  $cs('csEntryDate').addEventListener('change',()=>{csApplyOpening();csRender();});
  $cs('csSave').addEventListener('click',csSave);$cs('csExport').addEventListener('click',csExport);
- $cs('csMonth').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));const ed=$cs('csEntryDate').value;if(!ed||ed.slice(0,7)!==y+'-'+String(m).padStart(2,'0'))$cs('csEntryDate').value=csDate(new Date(y,m-1,1));});
- $cs('csYear').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));const ed=$cs('csEntryDate').value;if(!ed||ed.slice(0,7)!==y+'-'+String(m).padStart(2,'0'))$cs('csEntryDate').value=csDate(new Date(y,m-1,1));});
+ $cs('csMonth').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));});
+ $cs('csYear').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));});
 }
 window.addEventListener('gsv-data-ready',csInit);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{csInit();csBind();});
