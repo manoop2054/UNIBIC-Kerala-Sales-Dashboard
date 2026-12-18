@@ -250,6 +250,7 @@ function norm(r){
   x.__itemCode=String(field(r,['ItemId','Item ID','Item Code','ItemCode'])||'').trim();
   x.__skuGroup=String(field(r,['SKUGroup','SKU Group','SKU_Group','SKU Group Name','SKUGroupName','Item Group'])||'').trim();
   x.__desc=String(field(r,['Description','Item Description'])||'').trim();
+  x.__mrp=num(field(r,['MRP','MRP_Price','MRP Price','MRPPrice','Item MRP','Unit MRP']));
   x.__invoice=String(field(r,['Invoice_No','Invoice No','Invoice'])||'').trim();
   x.__order=String(field(r,['Order_No','Order No','Order'])||'').trim();
   x.__abm=String(field(r,['NKAM_ABM','ABM'])||'').trim();
@@ -9913,9 +9914,11 @@ function csBuild(){
   const skuCode=String(r.__itemCode||r.ItemId||r['Item ID']||r['Item Code']||'').trim();
   const skuGroup=String(r.__skuGroup||r.SKUGroup||r['SKU Group']||r['SKU Group Name']||'').trim();
   const description=String(r.__desc||r.Description||r['Item Description']||'').trim();
-  const mrp=csNum(r.__mrp||r.MRP_Price||r['MRP Price']||r.MRP);
-  const key=mode==='group'?(skuGroup||'UNMAPPED'):(skuCode+'|'+mrp);
-  if(!map.has(key))map.set(key,{key,skuCode:mode==='group'?'':skuCode,skuGroup,description:mode==='group'?skuGroup:description,mrp:mode==='group'?0:mrp,primarySales:0,openingStock:null,closingStock:null});
+  const mrp=csNum(r.__mrp??r.MRP_Price??r['MRP Price']??r.MRP??r.MRPPrice??r['Item MRP']??r['Unit MRP']);
+  // Group mode keeps the SKU Group, Description and MRP detail while suppressing individual item codes.
+  // A group can contain multiple descriptions/MRPs, so each distinct detail combination gets its own row.
+  const key=mode==='group'?[skuGroup||'UNMAPPED',description,mrp].join('|'):(skuCode+'|'+mrp);
+  if(!map.has(key))map.set(key,{key,skuCode:mode==='group'?'':skuCode,skuGroup,description,mrp,primarySales:0,openingStock:null,closingStock:null});
   map.get(key).primarySales+=csNum(r.__cbb??r.QuantityinCBO??r['Quantity in CBO']??r.CBB);
  });
  csRows=[...map.values()].sort((a,b)=>(a.skuGroup||'').localeCompare(b.skuGroup||'')||(a.skuCode||'').localeCompare(b.skuCode||''));
@@ -9945,10 +9948,13 @@ function csApplyOpening(){
 function csRender(){
  const body=$cs('csRows'),mode=$cs('csOpeningMode').value;
  if(!csRows.length){body.innerHTML='<tr><td colspan="10">No GSV sales rows match this Anchor and date range.</td></tr>';csKpis();return;}
+ const header=body.closest('table').querySelector('thead tr');
+ header.innerHTML=(mode==='group'?'<th>SKU Group</th>':'<th>SKU Code</th><th>SKU Group</th>')+'<th>Description</th><th>MRP</th><th>Primary Sales (CBB)</th><th>Opening Stock</th><th>Closing Stock</th><th>Available Stock</th><th>Stock Movement</th><th>Movement %</th>';
  body.innerHTML=csRows.map((r,i)=>{
   const available=csNum(r.openingStock)+r.primarySales,movement=available-csNum(r.closingStock),pct=available?movement/available*100:0;
   const openingEditable=mode==='manual';
-  return '<tr><td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td><td>'+csEsc(r.description)+'</td><td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
+  const identity=mode==='group'?'<td>'+csEsc(r.skuGroup)+'</td>':'<td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td>';
+  return '<tr>'+identity+'<td>'+csEsc(r.description)+'</td><td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
  }).join('');
  body.querySelectorAll('[data-cs-open]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csOpen)].openingStock=el.value===''?null:csNum(el.value);csRender();}));
  body.querySelectorAll('[data-cs-close]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csClose)].closingStock=el.value===''?null:csNum(el.value);csRender();}));
@@ -9988,7 +9994,7 @@ async function csExport(){
  const opening=csRows.reduce((a,r)=>a+csNum(r.openingStock),0),primary=csRows.reduce((a,r)=>a+r.primarySales,0),closing=csRows.reduce((a,r)=>a+csNum(r.closingStock),0),available=opening+primary,movement=available-closing;
  const area=$cs('csArea').value;
  const summary=[{AnchorZone:anchorZone,Area:area,Distributor:distributor,Month:csMonths[month-1],Year:year,FromDate:$cs('csFrom').value,ToDate:$cs('csTo').value,EntryDate:$cs('csEntryDate').value,EntryMode:entryMode,OpeningStockMode:openingMode,OpeningStock:opening,PrimarySalesCBB:primary,AvailableStock:available,ClosingStock:closing,StockMovement:movement,StockMovementPct:available?movement/available*100:0}];
- const details=csRows.map(r=>({AnchorZone:anchorZone,Area:area,Distributor:distributor,Year:year,Month:csMonths[month-1],FromDate:$cs('csFrom').value,ToDate:$cs('csTo').value,EntryDate:$cs('csEntryDate').value,EntryMode:entryMode,OpeningStockMode:openingMode,SKUCode:r.skuCode,SKUGroup:r.skuGroup,MRP:r.mrp,Description:r.description,PrimarySalesCBB:r.primarySales,OpeningStock:r.openingStock,AvailableStock:csNum(r.openingStock)+r.primarySales,ClosingStock:r.closingStock,StockMovement:csNum(r.openingStock)+r.primarySales-csNum(r.closingStock)}));
+ const details=csRows.map(r=>({AnchorZone:anchorZone,Area:area,Distributor:distributor,Year:year,Month:csMonths[month-1],FromDate:$cs('csFrom').value,ToDate:$cs('csTo').value,EntryMode:entryMode,...(entryMode==='group'?{}:{SKUCode:r.skuCode}),SKUGroup:r.skuGroup,MRP:r.mrp,Description:r.description,PrimarySalesCBB:r.primarySales,OpeningStock:r.openingStock,AvailableStock:csNum(r.openingStock)+r.primarySales,ClosingStock:r.closingStock,StockMovement:csNum(r.openingStock)+r.primarySales-csNum(r.closingStock),MovementPct:(csNum(r.openingStock)+r.primarySales)?(csNum(r.openingStock)+r.primarySales-csNum(r.closingStock))/(csNum(r.openingStock)+r.primarySales)*100:0}));
  const history=csHistory.flatMap(e=>((e.snapshot_data&&e.snapshot_data.rows)||[]).map(r=>({SavedAt:e.created_at,EntryDate:csDate(e.entry_date),AnchorZone:e.anchor_zone||e.anchor_name,Area:e.area,Distributor:e.distributor_name,Year:e.period_year,Month:e.period_month,EntryMode:e.entry_mode,OpeningStockMode:e.opening_mode,SKUCode:r.skuCode,SKUGroup:r.skuGroup,MRP:r.mrp,Description:r.description,PrimarySalesCBB:r.primarySales,OpeningStock:r.openingStock,AvailableStock:csNum(r.openingStock)+csNum(r.primarySales),ClosingStock:r.closingStock,StockMovement:csNum(r.openingStock)+csNum(r.primarySales)-csNum(r.closingStock)})));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summary),'CONTROL SUMMARY');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(details),'DETAILED STOCK');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(history),'ENTRY HISTORY');
  XLSX.writeFile(wb,'CONTROL_STATEMENT_'+anchorZone.replace(/[^a-z0-9]/gi,'_')+'_'+year+'_'+month+'.xlsx');
