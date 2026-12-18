@@ -9909,6 +9909,8 @@ function csUpdateDistributors(preferredDistributor=''){
 function csKey(r,mode){return mode==='group'?String(r.skuGroup||'UNMAPPED'):String(r.skuCode||'')+'|'+String(r.mrp||0);}
 function csSourceField(row,names){
  const normKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const nestedSkuGroup=row?.ItemAttribute?.SKUGroup??row?.['ItemAttribute.SKUGroup']??row?.['Item Attribute']?.SKUGroup??row?.['ItemAttribute']?.['SKUGroup'];
+ if(names.some(n=>['SKUGroup','SKU Group','SKU GROUP','SKU_Group','CJ'].includes(n))&&nestedSkuGroup!==undefined&&nestedSkuGroup!==null&&String(nestedSkuGroup).trim()!=='')return nestedSkuGroup;
  for(const name of names){
   if(row&&row[name]!==undefined&&row[name]!==null&&String(row[name]).trim()!=='')return row[name];
  }
@@ -9916,7 +9918,6 @@ function csSourceField(row,names){
  const keys=Object.keys(row||{});
  const hit=keys.find(k=>wanted.includes(normKey(k)));
  if(hit)return row[hit];
- // Source exports sometimes carry the SKU Group heading with extra suffix/prefix text.
  const groupKey=keys.find(k=>{const n=normKey(k);return (n.includes('skugroup')||n==='cj')&&String(row[k]??'').trim()!=='';});
  return groupKey?row[groupKey]:'';
 }
@@ -9943,7 +9944,7 @@ function csBuild(){
   const skuCode=String(r.__itemCode||csSourceField(r,['ItemId','Item ID','Item Code','ItemCode','ITEMID'])||'').trim();
   const description=String(r.__desc||csSourceField(r,['Description','Item Description','DESCRIPTION'])||'').trim();
   const mrp=csNum(r.__mrp??csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice','Item MRP','Unit MRP']));
-  const skuGroup=String(r.__skuGroup||csSourceField(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
+  const skuGroup=String(csSourceField(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||r.__skuGroup||'').trim();
   if(!skuCode&&!description)return;
   const key=(skuCode||description)+'|'+mrp;
   const old=catalog.get(key)||{skuCode,skuGroup,description,mrp};
