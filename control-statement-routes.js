@@ -1,6 +1,7 @@
 'use strict';
 
 const MAX_ROWS = 1200;
+const { rowMatchesScopes } = require('./employee-access-control/dashboard-data-security');
 function cleanText(value, max = 240) {
   return String(value == null ? '' : value).trim().slice(0, max);
 }
@@ -41,16 +42,17 @@ function mountControlStatementRoutes(app, { middleware, getPool, initializeDatab
       if (!anchor) return res.status(400).json({ error: 'Anchor is required.' });
       const result = await req.controlPool.query(
         `SELECT id, anchor_name, distributor_name, period_year, period_month, entry_date,
-                entry_mode, opening_mode, snapshot_data, created_by, created_at
+                entry_mode, opening_mode, snapshot_data, created_by, created_at, region, area, anchor_zone
          FROM control_statement_entries
          WHERE anchor_name=$1 AND ($2::int IS NULL OR period_year=$2)
            AND ($3::int IS NULL OR period_month=$3)
-         ORDER BY created_at DESC, id DESC LIMIT 500`,
+         ORDER BY created_at DESC, id DESC LIMIT 1000`,
         [anchor, Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : null,
          Number.isInteger(month) && month >= 1 && month <= 12 ? month : null]
       );
+      const visible = result.rows.filter(row => req.isProtectedSuperAdmin === true || rowMatchesScopes({ REGION: row.region, Area: row.area, AnchorZoneName: row.anchor_zone }, req.dataScopes));
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ success: true, entries: result.rows });
+      res.json({ success: true, entries: visible });
     } catch (error) {
       console.error('CONTROL STATEMENT history failed:', error.message);
       res.status(500).json({ error: 'Unable to load entry history.' });
@@ -63,15 +65,17 @@ function mountControlStatementRoutes(app, { middleware, getPool, initializeDatab
       const distributor = cleanText(body.distributorName, 200);
       const year = Number(body.year), month = Number(body.month);
       const entryDate = cleanText(body.entryDate, 10);
+      const region = cleanText(body.region, 100), area = cleanText(body.area, 120), anchorZone = cleanText(body.anchorZone, 120);
       const mode = body.mode === 'group' ? 'group' : 'sku';
       const openingMode = body.openingMode === 'manual' ? 'manual' : 'automatic';
       const rows = Array.isArray(body.rows) ? body.rows : [];
       if (!anchor || !distributor || !/^\d{4}-\d{2}-\d{2}$/.test(entryDate) ||
           !Number.isInteger(year) || year < 2000 || year > 2100 ||
           !Number.isInteger(month) || month < 1 || month > 12 ||
-          rows.length < 1 || rows.length > MAX_ROWS) {
+          rows.length < 1 || rows.length > MAX_ROWS || (entryDate && (Number(entryDate.slice(0,4)) !== year || Number(entryDate.slice(5,7)) !== month))) {
         return res.status(400).json({ error: 'Entry details are incomplete or exceed the row limit.' });
       }
+      if (req.isProtectedSuperAdmin !== true && !rowMatchesScopes({ REGION: region, Area: area, AnchorZoneName: anchorZone }, req.dataScopes)) return res.status(403).json({ error: 'This Anchor is outside your assigned data scope.' });
       const safeRows = rows.map((r, index) => ({
         key: cleanText(r.key, 220),
         skuCode: cleanText(r.skuCode, 80),
@@ -91,21 +95,32 @@ function mountControlStatementRoutes(app, { middleware, getPool, initializeDatab
           closingStock: a.closingStock + r.closingStock
         }), { openingStock: 0, primarySales: 0, closingStock: 0 })
       };
-      const result = await req.controlPool.query(
-        `INSERT INTO control_statement_entries
-          (anchor_name, distributor_name, period_year, period_month, entry_date,
-           entry_mode, opening_mode, snapshot_data, created_by)
-         VALUES ($1,$2,$3,$4,$5::date,$6,$7,$8::jsonb,$9)
-         RETURNING id, created_at`,
-        [anchor, distributor, year, month, entryDate, mode, openingMode,
-         JSON.stringify(snapshot), req.accessUser.employeeId]
-      );
-      const saved = result.rows[0];
-      await req.controlPool.query(
-        `INSERT INTO control_statement_audit (entry_id, actor_employee_id, action, details_json)
-         VALUES ($1,$2,'CREATE_SNAPSHOT',$3::jsonb)`,
-        [saved.id, req.accessUser.employeeId, JSON.stringify({ anchor, year, month, entryDate, rowCount: safeRows.length })]
-      );
+      const client = await req.controlPool.connect();
+      let saved;
+      try {
+        await client.query('BEGIN');
+        const result = await client.query(
+          `INSERT INTO control_statement_entries
+            (anchor_name, distributor_name, period_year, period_month, entry_date,
+             entry_mode, opening_mode, snapshot_data, created_by, region, area, anchor_zone)
+           VALUES ($1,$2,$3,$4,$5::date,$6,$7,$8::jsonb,$9,$10,$11,$12)
+           RETURNING id, created_at`,
+          [anchor, distributor, year, month, entryDate, mode, openingMode,
+           JSON.stringify(snapshot), req.accessUser.employeeId, region, area, anchorZone]
+        );
+        saved = result.rows[0];
+        await client.query(
+          `INSERT INTO control_statement_audit (entry_id, actor_employee_id, action, details_json)
+           VALUES ($1,$2,'CREATE_SNAPSHOT',$3::jsonb)`,
+          [saved.id, req.accessUser.employeeId, JSON.stringify({ anchor, year, month, entryDate, rowCount: safeRows.length })]
+        );
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
       res.status(201).json({ success: true, id: saved.id, savedAt: saved.created_at });
     } catch (error) {
       console.error('CONTROL STATEMENT save failed:', error.message);
