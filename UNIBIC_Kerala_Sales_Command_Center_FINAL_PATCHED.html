@@ -1760,7 +1760,7 @@ setTimeout(()=>{
 .cs-kpis{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:9px;margin:12px 0}
 .cs-kpi{background:#fff;border:1px solid #dce5ef;border-radius:11px;padding:12px;box-shadow:0 2px 8px #1e293b0a}.cs-kpi small{display:block;color:#64748b;font-size:10px;font-weight:800}.cs-kpi b{display:block;font-size:19px;color:#17365c;margin-top:5px}
 .cs-actions{display:flex;gap:9px;margin:12px 0}.cs-table-wrap{width:100%;overflow:auto;max-height:55vh;border:1px solid #dce4ed;border-radius:10px;background:#fff}
-.cs-table{border-collapse:collapse;width:100%;min-width:1050px;font-size:11px}.cs-table th,.cs-table td{padding:8px 9px;border-bottom:1px solid #e5eaf0;text-align:left;white-space:nowrap}.cs-table th{position:sticky;top:0;background:#edf3fa;z-index:2;color:#334155}.cs-table td input{width:95px;border:1px solid #cbd5e1;border-radius:6px;padding:5px;text-align:right}.cs-table td.num{text-align:right;font-variant-numeric:tabular-nums}.cs-subtitle{font-size:15px;margin:18px 0 9px}
+.cs-table{border-collapse:collapse;width:100%;min-width:1120px;table-layout:auto;font-size:11px}.cs-table th,.cs-table td{box-sizing:border-box;padding:8px 10px;border-bottom:1px solid #e5eaf0;white-space:nowrap;vertical-align:middle}.cs-table th{position:sticky;top:0;background:#edf3fa;z-index:2;color:#334155;text-align:left}.cs-table th.cs-num,.cs-table td.cs-num{text-align:right;font-variant-numeric:tabular-nums}.cs-table th.cs-text,.cs-table td.cs-text{text-align:left}.cs-table td.cs-input{text-align:right;min-width:125px}.cs-table td.cs-input input{display:block;width:100%;max-width:110px;box-sizing:border-box;margin-left:auto;border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}.cs-subtitle{font-size:15px;margin:18px 0 9px}
 @media(max-width:900px){.cs-toolbar{grid-template-columns:repeat(2,minmax(130px,1fr))}.cs-kpis{grid-template-columns:repeat(3,minmax(100px,1fr))}}
 @media(max-width:520px){.cs-toolbar{grid-template-columns:1fr}.cs-kpis{grid-template-columns:repeat(2,minmax(100px,1fr))}}
 </style></head>
@@ -10039,13 +10039,15 @@ function csRender(){
  const body=$cs('csRows'),mode=$cs('csMode').value,openingMode=$cs('csOpeningMode').value,visible=csVisibleRows();
  if(!csRows.length){body.innerHTML='<tr><td colspan="10">No GSV sales rows match this Anchor and date range.</td></tr>';csKpis();return;}
  const header=body.closest('table').querySelector('thead tr');
- header.innerHTML=(mode==='group'?'<th>SKU Group</th>':'<th>SKU Code</th><th>SKU Group</th><th>Description</th>')+'<th>MRP</th><th>Primary Sales (CBB)</th><th>Opening Stock</th><th>Closing Stock</th><th>Available Stock</th><th>Stock Movement</th><th>Movement %</th>';
+ const th=(label,cls='cs-num')=>'<th class="'+cls+'">'+label+'</th>';
+ header.innerHTML=(mode==='group'?th('SKU Group','cs-text'):th('SKU Code','cs-text')+th('SKU Group','cs-text')+th('Description','cs-text'))+['MRP','Primary Sales (CBB)','Opening Stock','Closing Stock','Available Stock','Stock Movement','Movement %'].map(x=>th(x)).join('');
+ const columnCount=mode==='group'?8:10;
  body.innerHTML=visible.map(({row:r,index:i})=>{
   const available=csNum(r.openingStock)+r.primarySales,movement=available-csNum(r.closingStock),pct=available?movement/available*100:0;
   const openingEditable=openingMode==='manual';
-  const identity=mode==='group'?'<td>'+csEsc(r.skuGroup)+'</td>':'<td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td><td>'+csEsc(r.description)+'</td>';
-  return '<tr>'+identity+'<td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
- }).join('')||'<tr><td colspan="9">No rows match the selected MRP / SKU Group filters.</td></tr>';
+  const identity=mode==='group'?'<td class="cs-text">'+csEsc(r.skuGroup)+'</td>':'<td class="cs-text">'+csEsc(r.skuCode)+'</td><td class="cs-text">'+csEsc(r.skuGroup)+'</td><td class="cs-text">'+csEsc(r.description)+'</td>';
+  return '<tr>'+identity+'<td class="cs-num">'+csFmt(r.mrp)+'</td><td class="cs-num">'+csFmt(r.primarySales)+'</td><td class="cs-input"><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td class="cs-input"><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="cs-num">'+csFmt(available)+'</td><td class="cs-num">'+csFmt(movement)+'</td><td class="cs-num">'+pct.toFixed(1)+'%</td></tr>';
+ }).join('')||'<tr><td colspan="'+columnCount+'">No rows match the selected MRP / SKU Group filters.</td></tr>';
  body.querySelectorAll('[data-cs-open]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csOpen)].openingStock=el.value===''?null:csNum(el.value);csRender();}));
  body.querySelectorAll('[data-cs-close]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csClose)].closingStock=el.value===''?null:csNum(el.value);csRender();}));
  csKpis();
