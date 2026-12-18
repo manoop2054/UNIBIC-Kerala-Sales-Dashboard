@@ -10036,13 +10036,13 @@ function csVisibleRows(){
  return csRows.map((row,index)=>({row,index})).filter(x=>(!mrp||String(csNum(x.row.mrp))===mrp)&&(!group||String(x.row.skuGroup||'').trim()===group));
 }
 function csRender(){
- const body=$cs('csRows'),mode=$cs('csOpeningMode').value,visible=csVisibleRows();
+ const body=$cs('csRows'),mode=$cs('csMode').value,openingMode=$cs('csOpeningMode').value,visible=csVisibleRows();
  if(!csRows.length){body.innerHTML='<tr><td colspan="10">No GSV sales rows match this Anchor and date range.</td></tr>';csKpis();return;}
  const header=body.closest('table').querySelector('thead tr');
  header.innerHTML=(mode==='group'?'<th>SKU Group</th>':'<th>SKU Code</th><th>SKU Group</th><th>Description</th>')+'<th>MRP</th><th>Primary Sales (CBB)</th><th>Opening Stock</th><th>Closing Stock</th><th>Available Stock</th><th>Stock Movement</th><th>Movement %</th>';
  body.innerHTML=visible.map(({row:r,index:i})=>{
   const available=csNum(r.openingStock)+r.primarySales,movement=available-csNum(r.closingStock),pct=available?movement/available*100:0;
-  const openingEditable=mode==='manual';
+  const openingEditable=openingMode==='manual';
   const identity=mode==='group'?'<td>'+csEsc(r.skuGroup)+'</td>':'<td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td><td>'+csEsc(r.description)+'</td>';
   return '<tr>'+identity+'<td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
  }).join('')||'<tr><td colspan="9">No rows match the selected MRP / SKU Group filters.</td></tr>';
