@@ -2094,7 +2094,7 @@ setTimeout(()=>{
     <div class="cs-field"><label>Opening Stock</label><select id="csOpeningMode"><option value="automatic">Automatic – Previous Closing</option><option value="manual">Manual Entry</option></select></div>
     <button class="cs-btn" id="csLoad">Load Statement</button>
   </div>
-  <div id="csNotice" class="cs-notice">Select an Anchor and period, then load the statement.</div>
+  <div id="csNotice" class="cs-notice">Select an Anchor and period, then load the statement.</div><div id="csAlerts" class="cs-notice">Entry Pending</div>
   <div class="cs-kpis">
     <div class="cs-kpi"><small>Opening Stock</small><b id="csKOpening">0</b></div>
     <div class="cs-kpi"><small>Primary Sales (CBB)</small><b id="csKPrimary">0</b></div>
@@ -9873,7 +9873,7 @@ function csInit(){
  $cs('csAnchor').innerHTML='<option value="">Select Anchor</option>'+anchors.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
 }
 function csDistributor(anchor){
- const names=[...new Set((gsvRows||[]).filter(r=>String(r.__anchor||r.AnchorName||r.Anchor||'').trim()===anchor).map(r=>String(r.__dbrName||r.DB R_Name||r['DBR_Name']||r['DBR Name']||'').trim()).filter(Boolean))];
+ const names=[...new Set((gsvRows||[]).filter(r=>String(r.__anchor||r.AnchorName||r.Anchor||'').trim()===anchor).map(r=>String(r.__dbrName||r.DBR_Name||r['DBR Name']||'').trim()).filter(Boolean))];
  return names.length===1?names[0]:names.length?names.join(' / '):'';
 }
 function csKey(r,mode){return mode==='group'?String(r.skuGroup||'UNMAPPED'):String(r.skuCode||'')+'|'+String(r.mrp||0);}
@@ -9913,11 +9913,11 @@ async function csLoadHistory(){
 function csApplyOpening(){
  const mode=$cs('csOpeningMode').value;
  const entryDate=$cs('csEntryDate').value;
- const previous=csHistory.find(e=>csDate(e.entry_date)<entryDate);
+ const previous=csHistory.filter(e=>csDate(e.entry_date)<entryDate).sort((a,b)=>String(b.entry_date).localeCompare(String(a.entry_date))||new Date(b.created_at)-new Date(a.created_at))[0];
  const previousRows=previous&&previous.snapshot_data&&previous.snapshot_data.rows||[];
  const byKey=new Map(previousRows.map(r=>[r.key,csNum(r.closingStock)]));
  csRows.forEach(r=>{r.openingStock=mode==='automatic'?(byKey.has(r.key)?byKey.get(r.key):null):r.openingStock;});
- if(mode==='automatic'&&!previous)$cs('csNoticeAuto').textContent='';
+ 
  const missing=csRows.some(r=>r.openingStock===null);
  if(mode==='automatic'&&missing)$cs('csNotice').textContent='Missing Previous Closing Stock: some rows have no earlier snapshot. Enter initial Opening Stock manually or switch Opening Stock to Manual Entry.';
 }
@@ -9929,13 +9929,16 @@ function csRender(){
   const openingEditable=mode==='manual'||r.openingStock===null;
   return '<tr><td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td><td>'+csEsc(r.description)+'</td><td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
  }).join('');
- body.querySelectorAll('[data-cs-open]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csOpen)].openingStock=el.value===''?null:csNum(el.value);csKpis();}));
- body.querySelectorAll('[data-cs-close]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csClose)].closingStock=el.value===''?null:csNum(el.value);csKpis();}));
+ body.querySelectorAll('[data-cs-open]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csOpen)].openingStock=el.value===''?null:csNum(el.value);csRender();}));
+ body.querySelectorAll('[data-cs-close]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csClose)].closingStock=el.value===''?null:csNum(el.value);csRender();}));
  csKpis();
 }
 function csKpis(){
  const opening=csRows.reduce((a,r)=>a+csNum(r.openingStock),0),primary=csRows.reduce((a,r)=>a+r.primarySales,0),closing=csRows.reduce((a,r)=>a+csNum(r.closingStock),0),available=opening+primary,movement=available-closing;
  $cs('csKOpening').textContent=csFmt(opening);$cs('csKPrimary').textContent=csFmt(primary);$cs('csKAvailable').textContent=csFmt(available);$cs('csKClosing').textContent=csFmt(closing);$cs('csKMovement').textContent=csFmt(movement);$cs('csKMovementPct').textContent=(available?movement/available*100:0).toFixed(1)+'%';
+ const missing=csRows.some(r=>r.openingStock===null),pending=csRows.some(r=>r.closingStock===null),increase=closing>available;
+ const flags=[];if(pending)flags.push('Entry Pending');if(missing)flags.push('Missing Previous Closing Stock');if(increase)flags.push('Closing Stock Increase');if(csHistory.length)flags.push('Previous Entry Available');
+ $cs('csAlerts').textContent=flags.length?flags.join(' • '):'No alerts';
 }
 function csRenderHistory(){
  $cs('csHistory').innerHTML=csHistory.length?csHistory.map(e=>{
@@ -9971,7 +9974,7 @@ function csBind(){
  $cs('csOpeningMode').addEventListener('change',()=>{csApplyOpening();csRender();});
  $cs('csEntryDate').addEventListener('change',()=>{csApplyOpening();csRender();});
  $cs('csSave').addEventListener('click',csSave);$cs('csExport').addEventListener('click',csExport);
- $cs('csMonth').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));});
+ $cs('csMonth').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));const ed=$cs('csEntryDate').value;if(!ed||ed.slice(0,7)!==y+'-'+String(m).padStart(2,'0'))$cs('csEntryDate').value=csDate(new Date(y,m-1,1));});
  $cs('csYear').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{csInit();csBind();});
