@@ -862,6 +862,7 @@ function norm(r){
   x.__customer=String(field(r,['Customer_Name','Customer','Billed_to_Name','Ship_to_Name','Sell_to_Customer_Name'])||x.__dbrName).trim();
 
   x.__itemCode=String(field(r,['ItemId','Item ID','Item Code','ItemCode'])||'').trim();
+  x.__skuGroup=String(field(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
   x.__desc=String(field(r,['Description','Item Description'])||'').trim();
   x.__invoice=String(field(r,['Invoice_No','Invoice No','Invoice'])||'').trim();
   x.__order=String(field(r,['Order_No','Order No','Order'])||'').trim();
@@ -2087,8 +2088,8 @@ setTimeout(()=>{
   <p class="subhead">Anchor-wise stock control from GSV Primary Sales and weekly saved Closing Stock snapshots.</p>
   <div class="cs-toolbar card">
     <div class="cs-field"><label>Entry Mode</label><select id="csMode"><option value="sku">SKU Wise</option><option value="group">SKU Group Wise</option></select></div>
-    <div class="cs-field"><label>Anchor Zone</label><select id="csAnchor"><option value="">Select Anchor Zone</option></select></div>
     <div class="cs-field"><label>Area</label><select id="csArea"><option value="">Select Area</option></select></div>
+    <div class="cs-field"><label>Anchor Zone</label><select id="csAnchor"><option value="">Auto-populated from Area</option></select></div>
     <div class="cs-field"><label>Distributor / CFA</label><select id="csDistributor"><option value="">Select Distributor / CFA</option></select></div>
     <div class="cs-field"><label>Month</label><select id="csMonth"></select></div>
     <div class="cs-field"><label>Year</label><select id="csYear"></select></div>
@@ -9875,23 +9876,27 @@ function csInit(){
  if(!m.value)m.value=String(now.getMonth()+1);if(!y.value)y.value=String(now.getFullYear());
  if(!$cs('csFrom').value){const first=new Date(now.getFullYear(),now.getMonth(),1),last=new Date(now.getFullYear(),now.getMonth()+1,0);$cs('csFrom').value=csDate(first);$cs('csTo').value=csDate(last);}
  if(!csInitialized)$cs('csEntryDate').value=csDate(now);
- const anchors=[...new Set((gsvRows||[]).map(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()).filter(Boolean))].sort();
- $cs('csAnchor').innerHTML='<option value="">Select Anchor Zone</option>'+anchors.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
- if(anchors.includes(oldAnchor))$cs('csAnchor').value=oldAnchor;
- csUpdateAreas(oldArea,oldDistributor);
+ const areas=csAreaOptions();
+ $cs('csArea').innerHTML='<option value="">Select Area</option>'+areas.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
+ if(areas.includes(oldArea))$cs('csArea').value=oldArea;
+ csUpdateAnchors(oldAnchor,oldDistributor);
  csInitialized=true;
 }
-function csAreaOptions(anchorZone){
- return [...new Set((gsvRows||[]).filter(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()===anchorZone).map(r=>String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()).filter(Boolean))].sort();
+function csAreaOptions(){
+ return [...new Set((gsvRows||[]).map(r=>String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()).filter(Boolean))].sort();
+}
+function csAnchorOptions(area){
+ if(!area)return [];
+ return [...new Set((gsvRows||[]).filter(r=>String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()===area).map(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()).filter(Boolean))].sort();
 }
 function csDistributorOptions(anchorZone,area){
  if(!anchorZone||!area)return [];
  return [...new Set((gsvRows||[]).filter(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()===anchorZone&&String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()===area).map(r=>String(r.__dbrName||r.DBR_Name||r['DBR Name']||r.Sell_to_Customer_Name||r['Sell_to_Customer_Name']||r.CFA||r['CFA Name']||'').trim()).filter(Boolean))].sort();
 }
-function csUpdateAreas(preferredArea='',preferredDistributor=''){
- const anchor=$cs('csAnchor').value,areas=csAreaOptions(anchor),areaEl=$cs('csArea');
- areaEl.innerHTML='<option value="">Select Area</option>'+areas.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
- if(areas.includes(preferredArea))areaEl.value=preferredArea;else if(areas.length===1)areaEl.value=areas[0];
+function csUpdateAnchors(preferredAnchor='',preferredDistributor=''){
+ const area=$cs('csArea').value,anchors=csAnchorOptions(area),el=$cs('csAnchor');
+ el.innerHTML='<option value="">Select Anchor Zone</option>'+anchors.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
+ if(anchors.includes(preferredAnchor))el.value=preferredAnchor;else if(anchors.length===1)el.value=anchors[0];
  csUpdateDistributors(preferredDistributor);
 }
 function csUpdateDistributors(preferredDistributor=''){
@@ -10002,8 +10007,8 @@ async function csExport(){
 }
 function csBind(){
  $cs('csLoad').addEventListener('click',csBuild);
- $cs('csAnchor').addEventListener('change',()=>{csUpdateAreas();$cs('csRows').innerHTML='<tr><td colspan="10">Select Area and Distributor / CFA, then load the statement.</td></tr>';});
- $cs('csArea').addEventListener('change',()=>{csUpdateDistributors();$cs('csRows').innerHTML='<tr><td colspan="10">Select Distributor / CFA, then load the statement.</td></tr>';});
+ $cs('csArea').addEventListener('change',()=>{csUpdateAnchors();$cs('csRows').innerHTML='<tr><td colspan="10">Anchor Zone and Distributor / CFA are populated from the selected Area. Then load the statement.</td></tr>';});
+ $cs('csAnchor').addEventListener('change',()=>{csUpdateDistributors();$cs('csRows').innerHTML='<tr><td colspan="10">Select Distributor / CFA, then load the statement.</td></tr>';});
  $cs('csDistributor').addEventListener('change',()=>{$cs('csNotice').textContent='Distributor / CFA selected. Click Load Statement.';});
  $cs('csMode').addEventListener('change',csBuild);
  $cs('csOpeningMode').addEventListener('change',()=>{csApplyOpening();csRender();});
