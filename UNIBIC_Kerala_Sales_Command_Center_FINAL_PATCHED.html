@@ -2812,7 +2812,7 @@ function getAnchorAchievementData(rowsOverride){
       .replace(/\u00A0/g," ").replace(/\s+/g," ").trim();
     const key = anchor + "\u001f" + (code || name || "Unknown DBR");
     const old = dbrTotals.get(key) || {
-      'Anchor Zone':anchor, DBRCode:code,
+      Anchor:anchor, DBRCode:code,
       DBRName:name || "Unknown DBR", AchievementGSV:0
     };
     old.AchievementGSV += amount;
