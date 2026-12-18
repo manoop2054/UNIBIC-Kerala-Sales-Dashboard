@@ -21,7 +21,7 @@ const app = express();
 const opsLogger = installOpsLogging({ service: 'KERALA-SALES-DASHBOARD', app });
 // Render terminates HTTPS at its trusted proxy; use one proxy hop for req.ip rate limiting.
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '24kb' }));
+app.use(express.json({ limit: '2mb' }));
 const PORT = process.env.PORT || 10000;
 
 async function isSharedCacheEnabled() {
