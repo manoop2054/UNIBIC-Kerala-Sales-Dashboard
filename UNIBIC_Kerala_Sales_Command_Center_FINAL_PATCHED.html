@@ -1747,11 +1747,23 @@ setTimeout(()=>{
 </style>
 <style id="cl-management-styles">
 #clmanagement .clm-intro{color:#64748b;margin:0 0 14px}#clmanagement .clm-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}#clmanagement .clm-toolbar .field{min-width:260px;flex:1}#clmanagement .clm-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#clmanagement .clm-customer-card{border:1px solid #dbe5f0;border-radius:12px;background:#fff;overflow:hidden;min-width:0}#clmanagement .clm-card-head{padding:12px 14px;background:#eef5fc;border-bottom:1px solid #dbe5f0;display:flex;gap:10px;align-items:center;justify-content:space-between}#clmanagement .clm-card-head h3{margin:0;font-size:15px;color:#17365d}#clmanagement .clm-card-body{padding:14px}#clmanagement .clm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#clmanagement .clm-fields .field{min-width:0}#clmanagement .clm-fields input,#clmanagement .clm-fields select{width:100%;box-sizing:border-box}#clmanagement .clm-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#clmanagement .clm-kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px}#clmanagement .clm-kpi small{display:block;color:#64748b;font-size:10px;text-transform:uppercase}#clmanagement .clm-kpi b{display:block;margin-top:4px;overflow-wrap:anywhere}#clmanagement .clm-bill-wrap{overflow:auto;margin-top:10px}#clmanagement .clm-bill-table{border-collapse:collapse;width:100%;font-size:11px;white-space:nowrap}#clmanagement .clm-bill-table th,#clmanagement .clm-bill-table td{border:1px solid #dbe5f0;padding:6px 7px;text-align:left}#clmanagement .clm-bill-table th{background:#f1f5f9;color:#334155}#clmanagement .clm-notice{padding:10px 12px;border:1px solid #f3d7a4;background:#fff9e9;color:#7c4a03;border-radius:8px;margin:10px 0;font-size:12px}#clmanagement .clm-status{font-size:12px;color:#475569}#clmanagement .clm-btn{border:0;border-radius:7px;padding:9px 12px;background:#1769e0;color:white;cursor:pointer;font-weight:600}#clmanagement .clm-btn.secondary{background:#e2e8f0;color:#1e293b}@media(max-width:850px){#clmanagement .clm-customer-grid{grid-template-columns:1fr}}@media(max-width:520px){#clmanagement .clm-fields{grid-template-columns:1fr}#clmanagement .clm-kpis{grid-template-columns:1fr}}
-</style><style>#targetWorking{display:none!important}#tmAllDataTable th{position:sticky;top:0;background:#eef4fb;z-index:1;white-space:nowrap}#tmAllDataTable td{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}#tmAllDetails .tablewrap{border:1px solid #e1e8f0;border-radius:10px}</style></head>
+</style><style>#targetWorking{display:none!important}#tmAllDataTable th{position:sticky;top:0;background:#eef4fb;z-index:1;white-space:nowrap}#tmAllDataTable td{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}#tmAllDetails .tablewrap{border:1px solid #e1e8f0;border-radius:10px}</style>
+<style id="control-statement-css">
+.cs-toolbar{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr));gap:10px;padding:14px;margin-bottom:12px}
+.cs-field{display:flex;flex-direction:column;gap:5px;min-width:0}.cs-field label{font-size:11px;font-weight:800;color:#475569}.cs-field input,.cs-field select{height:36px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 9px;min-width:0;background:#fff;color:#1e293b}
+.cs-btn{border:0;border-radius:8px;padding:9px 14px;background:#1769e0;color:#fff;font-weight:800;cursor:pointer}.cs-btn.secondary{background:#e8eef7;color:#1e3a5f}
+.cs-notice{padding:10px 13px;border-radius:9px;background:#eef5ff;color:#24466e;font-size:12px;margin:10px 0}
+.cs-kpis{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:9px;margin:12px 0}
+.cs-kpi{background:#fff;border:1px solid #dce5ef;border-radius:11px;padding:12px;box-shadow:0 2px 8px #1e293b0a}.cs-kpi small{display:block;color:#64748b;font-size:10px;font-weight:800}.cs-kpi b{display:block;font-size:19px;color:#17365c;margin-top:5px}
+.cs-actions{display:flex;gap:9px;margin:12px 0}.cs-table-wrap{width:100%;overflow:auto;max-height:55vh;border:1px solid #dce4ed;border-radius:10px;background:#fff}
+.cs-table{border-collapse:collapse;width:100%;min-width:1050px;font-size:11px}.cs-table th,.cs-table td{padding:8px 9px;border-bottom:1px solid #e5eaf0;text-align:left;white-space:nowrap}.cs-table th{position:sticky;top:0;background:#edf3fa;z-index:2;color:#334155}.cs-table td input{width:95px;border:1px solid #cbd5e1;border-radius:6px;padding:5px;text-align:right}.cs-table td.num{text-align:right;font-variant-numeric:tabular-nums}.cs-subtitle{font-size:15px;margin:18px 0 9px}
+@media(max-width:900px){.cs-toolbar{grid-template-columns:repeat(2,minmax(130px,1fr))}.cs-kpis{grid-template-columns:repeat(3,minmax(100px,1fr))}}
+@media(max-width:520px){.cs-toolbar{grid-template-columns:1fr}.cs-kpis{grid-template-columns:repeat(2,minmax(100px,1fr))}}
+</style></head>
 <body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="brandmark">U</div><div><b>UNIBIC</b><small>KERALA SALES COMMAND CENTER</small></div></div>
 <nav class="nav">
-<button class="active" data-tab="executive">&#127968; <span>Executive</span></button><button data-tab="target">&#127919; <span>Target vs Achievement</span></button><button data-tab="sales">&#128200; <span>Sales Analysis</span></button><button data-tab="item">&#128230; <span>Item Intelligence</span></button><button data-tab="dbr">&#128101; <span>DCR From Leap</span></button><button data-tab="invoice">&#129534; <span>Invoice / Customer</span></button><button data-tab="soh">&#128230; <span>LIVE SOH</span></button><button data-tab="alerts">&#128680; <span>Alerts</span></button><button data-tab="reports">&#128202; <span>Report Center</span></button><button data-tab="admincenter">&#128737; <span>Admin Center</span></button><button data-tab="upload">&#128228; <span>Monthly Upload</span></button><button data-tab="targetworking">&#127919; <span>Target Management</span></button><button data-tab="clmanagement">&#128176; <span>CL Management</span></button><div class="sidefoot" style="position:static;margin:8px 12px 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.10)">Created by Manoop</div></nav></aside>
+<button class="active" data-tab="executive">&#127968; <span>Executive</span></button><button data-tab="target">&#127919; <span>Target vs Achievement</span></button><button data-tab="sales">&#128200; <span>Sales Analysis</span></button><button data-tab="item">&#128230; <span>Item Intelligence</span></button><button data-tab="dbr">&#128101; <span>DCR From Leap</span></button><button data-tab="invoice">&#129534; <span>Invoice / Customer</span></button><button data-tab="soh">&#128230; <span>LIVE SOH</span></button><button data-tab="alerts">&#128680; <span>Alerts</span></button><button data-tab="reports">&#128202; <span>Report Center</span></button><button data-tab="admincenter">&#128737; <span>Admin Center</span></button><button data-tab="upload">&#128228; <span>Monthly Upload</span></button><button data-tab="targetworking">&#127919; <span>Target Management</span></button><button data-tab="clmanagement">&#128176; <span>CL Management</span></button><button data-tab="controlstatement">&#128203; <span>CONTROL STATEMENT</span></button><div class="sidefoot" style="position:static;margin:8px 12px 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.10)">Created by Manoop</div></nav></aside>
 <main class="main">
 <div class="top"><div class="title"><h1>UNIBIC Kerala Sales Command Center</h1><p>GSV &#8226; Target &#8226; DBR &#8226; Item &#8226; Invoice &#8226; LIVE SOH &#8226; Reports</p><div id="eacLoggedInIdentity" aria-live="polite" style="display:none"><span class="eac-identity-details"><strong id="eacIdentityName"></strong><small id="eacIdentityEmployeeId"></small></span></div></div><div class="actions"><div class="status"><i id="dot" class="dot"></i><span id="status">Connecting&#8230;</span></div><button class="btn" id="refresh">&#8635; Refresh</button><button class="btn primary" id="quickExport" aria-label="Logout from dashboard" title="Log out current employee">&#8618; Logout</button></div></div>
 
@@ -2066,6 +2078,39 @@ setTimeout(()=>{
 </div>
 </section>
 <div class="footer" style="padding:15px 2px;color:#8493a8;font-size:9px">GSV API: /api/gsv • LIVE SOH API: /api/live-soh • Auto refresh: 15 minutes • <span id="last">Last refresh: -</span></div>
+
+<section id="controlstatement" class="section">
+  <h2 class="sectiontitle">📋 CONTROL STATEMENT</h2>
+  <p class="subhead">Anchor-wise stock control from GSV Primary Sales and weekly saved Closing Stock snapshots.</p>
+  <div class="cs-toolbar card">
+    <div class="cs-field"><label>Entry Mode</label><select id="csMode"><option value="sku">SKU Wise</option><option value="group">SKU Group Wise</option></select></div>
+    <div class="cs-field"><label>Anchor</label><select id="csAnchor"><option value="">Select Anchor</option></select></div>
+    <div class="cs-field"><label>Distributor / CFA</label><input id="csDistributor" readonly placeholder="Auto populated from GSV mapping"></div>
+    <div class="cs-field"><label>Month</label><select id="csMonth"></select></div>
+    <div class="cs-field"><label>Year</label><select id="csYear"></select></div>
+    <div class="cs-field"><label>From Date</label><input id="csFrom" type="date"></div>
+    <div class="cs-field"><label>To Date</label><input id="csTo" type="date"></div>
+    <div class="cs-field"><label>Entry Date</label><input id="csEntryDate" type="date"></div>
+    <div class="cs-field"><label>Opening Stock</label><select id="csOpeningMode"><option value="automatic">Automatic – Previous Closing</option><option value="manual">Manual Entry</option></select></div>
+    <button class="cs-btn" id="csLoad">Load Statement</button>
+  </div>
+  <div id="csNotice" class="cs-notice">Select an Anchor and period, then load the statement.</div>
+  <div class="cs-kpis">
+    <div class="cs-kpi"><small>Opening Stock</small><b id="csKOpening">0</b></div>
+    <div class="cs-kpi"><small>Primary Sales (CBB)</small><b id="csKPrimary">0</b></div>
+    <div class="cs-kpi"><small>Available Stock</small><b id="csKAvailable">0</b></div>
+    <div class="cs-kpi"><small>Closing Stock</small><b id="csKClosing">0</b></div>
+    <div class="cs-kpi"><small>Stock Movement</small><b id="csKMovement">0</b></div>
+    <div class="cs-kpi"><small>Stock Movement %</small><b id="csKMovementPct">0%</b></div>
+  </div>
+  <div class="cs-actions">
+    <button class="cs-btn" id="csSave">Save Weekly Closing Stock</button>
+    <button class="cs-btn secondary" id="csExport">Export Excel</button>
+  </div>
+  <div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>SKU Code</th><th>SKU Group</th><th>Description</th><th>MRP</th><th>Primary Sales (CBB)</th><th>Opening Stock</th><th>Closing Stock</th><th>Available Stock</th><th>Stock Movement</th><th>Movement %</th></tr></thead><tbody id="csRows"><tr><td colspan="10">No statement loaded.</td></tr></tbody></table></div>
+  <h3 class="cs-subtitle">Entry History</h3>
+  <div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>Saved At</th><th>Entry Date</th><th>Anchor</th><th>Distributor</th><th>Mode</th><th>Opening</th><th>Primary Sales</th><th>Closing</th><th>Rows</th></tr></thead><tbody id="csHistory"><tr><td colspan="9">No saved entries.</td></tr></tbody></table></div>
+</section>
 </main></div><div id="toast" class="toast"></div>
 <script>
 
@@ -9806,4 +9851,131 @@ document.addEventListener('click', function(event){
 })();
 </script>
 
+
+<script id="control-statement-script">
+(function(){
+'use strict';
+const $cs=id=>document.getElementById(id);
+const csMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let csRows=[],csHistory=[],csLoaded=false;
+const csNum=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const csFmt=v=>csNum(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+const csEsc=v=>typeof esc==='function'?esc(v):String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const csDate=d=>{if(!d)return'';const x=new Date(d);return Number.isNaN(x.getTime())?'':x.toISOString().slice(0,10)};
+function csInit(){
+ const now=new Date(),m=$cs('csMonth'),y=$cs('csYear');
+ m.innerHTML=csMonths.map((x,i)=>'<option value="'+(i+1)+'">'+x+'</option>').join('');
+ y.innerHTML=Array.from({length:7},(_,i)=>now.getFullYear()-3+i).map(x=>'<option>'+x+'</option>').join('');
+ m.value=String(now.getMonth()+1);y.value=String(now.getFullYear());
+ const first=new Date(now.getFullYear(),now.getMonth(),1),last=new Date(now.getFullYear(),now.getMonth()+1,0);
+ $cs('csFrom').value=csDate(first);$cs('csTo').value=csDate(last);$cs('csEntryDate').value=csDate(now);
+ const anchors=[...new Set((gsvRows||[]).map(r=>String(r.__anchor||r.AnchorName||r.Anchor||'').trim()).filter(Boolean))].sort();
+ $cs('csAnchor').innerHTML='<option value="">Select Anchor</option>'+anchors.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
+}
+function csDistributor(anchor){
+ const names=[...new Set((gsvRows||[]).filter(r=>String(r.__anchor||r.AnchorName||r.Anchor||'').trim()===anchor).map(r=>String(r.__dbrName||r.DB R_Name||r['DBR_Name']||r['DBR Name']||'').trim()).filter(Boolean))];
+ return names.length===1?names[0]:names.length?names.join(' / '):'';
+}
+function csKey(r,mode){return mode==='group'?String(r.skuGroup||'UNMAPPED'):String(r.skuCode||'')+'|'+String(r.mrp||0);}
+function csBuild(){
+ const anchor=$cs('csAnchor').value,from=$cs('csFrom').value,to=$cs('csTo').value,mode=$cs('csMode').value;
+ if(!anchor){$cs('csNotice').textContent='Please select an Anchor.';return;}
+ const selected=(gsvRows||[]).filter(r=>{
+  const a=String(r.__anchor||r.AnchorName||r.Anchor||'').trim();
+  const d=csDate(r.__date||r.PostingDate||r['Posting Date']);
+  return a===anchor&&d&&(!from||d>=from)&&(!to||d<=to);
+ });
+ const map=new Map();
+ selected.forEach(r=>{
+  const skuCode=String(r.__itemCode||r.ItemId||r['Item ID']||r['Item Code']||'').trim();
+  const skuGroup=String(r.__skuGroup||r.SKUGroup||r['SKU Group']||r['SKU Group Name']||'').trim();
+  const description=String(r.__desc||r.Description||r['Item Description']||'').trim();
+  const mrp=csNum(r.__mrp||r.MRP_Price||r['MRP Price']||r.MRP);
+  const key=mode==='group'?(skuGroup||'UNMAPPED'):(skuCode+'|'+mrp);
+  if(!map.has(key))map.set(key,{key,skuCode:mode==='group'?'':skuCode,skuGroup,description:mode==='group'?skuGroup:description,mrp:mode==='group'?0:mrp,primarySales:0,openingStock:null,closingStock:null});
+  map.get(key).primarySales+=csNum(r.__cbb??r.QuantityinCBO??r['Quantity in CBO']??r.CBB);
+ });
+ csRows=[...map.values()].sort((a,b)=>(a.skuGroup||'').localeCompare(b.skuGroup||'')||(a.skuCode||'').localeCompare(b.skuCode||''));
+ const dbr=csDistributor(anchor);$cs('csDistributor').value=dbr;
+ if(!dbr)$cs('csNotice').textContent='Distributor mapping is missing in GSV for this Anchor. Please verify the Anchor / DBR mapping before saving.';
+ else if(dbr.includes(' / '))$cs('csNotice').textContent='Multiple distributor names are mapped to this Anchor: '+dbr+'. Please verify the mapping before saving.';
+ else $cs('csNotice').textContent=selected.length.toLocaleString('en-IN')+' GSV rows loaded. Primary Sales is calculated from CBB for the selected date range.';
+ csLoadHistory().then(()=>{csApplyOpening();csRender();});
+}
+async function csLoadHistory(){
+ const anchor=$cs('csAnchor').value;if(!anchor)return;
+ try{
+  const r=await fetch('/api/control-statement/history?anchor='+encodeURIComponent(anchor),{credentials:'same-origin',cache:'no-store'});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'History unavailable');
+  csHistory=d.entries||[];csRenderHistory();
+ }catch(e){csHistory=[];$cs('csHistory').innerHTML='<tr><td colspan="9">'+csEsc(e.message)+'</td></tr>';}
+}
+function csApplyOpening(){
+ const mode=$cs('csOpeningMode').value;
+ const entryDate=$cs('csEntryDate').value;
+ const previous=csHistory.find(e=>csDate(e.entry_date)<entryDate);
+ const previousRows=previous&&previous.snapshot_data&&previous.snapshot_data.rows||[];
+ const byKey=new Map(previousRows.map(r=>[r.key,csNum(r.closingStock)]));
+ csRows.forEach(r=>{r.openingStock=mode==='automatic'?(byKey.has(r.key)?byKey.get(r.key):null):r.openingStock;});
+ if(mode==='automatic'&&!previous)$cs('csNoticeAuto').textContent='';
+ const missing=csRows.some(r=>r.openingStock===null);
+ if(mode==='automatic'&&missing)$cs('csNotice').textContent='Missing Previous Closing Stock: some rows have no earlier snapshot. Enter initial Opening Stock manually or switch Opening Stock to Manual Entry.';
+}
+function csRender(){
+ const body=$cs('csRows'),mode=$cs('csOpeningMode').value;
+ if(!csRows.length){body.innerHTML='<tr><td colspan="10">No GSV sales rows match this Anchor and date range.</td></tr>';csKpis();return;}
+ body.innerHTML=csRows.map((r,i)=>{
+  const available=csNum(r.openingStock)+r.primarySales,movement=available-csNum(r.closingStock),pct=available?movement/available*100:0;
+  const openingEditable=mode==='manual'||r.openingStock===null;
+  return '<tr><td>'+csEsc(r.skuCode)+'</td><td>'+csEsc(r.skuGroup)+'</td><td>'+csEsc(r.description)+'</td><td class="num">'+csFmt(r.mrp)+'</td><td class="num">'+csFmt(r.primarySales)+'</td><td><input data-cs-open="'+i+'" type="number" min="0" step="0.01" value="'+(r.openingStock===null?'':r.openingStock)+'" '+(openingEditable?'':'disabled')+'></td><td><input data-cs-close="'+i+'" type="number" min="0" step="0.01" value="'+(r.closingStock===null?'':r.closingStock)+'"></td><td class="num">'+csFmt(available)+'</td><td class="num">'+csFmt(movement)+'</td><td class="num">'+pct.toFixed(1)+'%</td></tr>';
+ }).join('');
+ body.querySelectorAll('[data-cs-open]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csOpen)].openingStock=el.value===''?null:csNum(el.value);csKpis();}));
+ body.querySelectorAll('[data-cs-close]').forEach(el=>el.addEventListener('change',()=>{csRows[Number(el.dataset.csClose)].closingStock=el.value===''?null:csNum(el.value);csKpis();}));
+ csKpis();
+}
+function csKpis(){
+ const opening=csRows.reduce((a,r)=>a+csNum(r.openingStock),0),primary=csRows.reduce((a,r)=>a+r.primarySales,0),closing=csRows.reduce((a,r)=>a+csNum(r.closingStock),0),available=opening+primary,movement=available-closing;
+ $cs('csKOpening').textContent=csFmt(opening);$cs('csKPrimary').textContent=csFmt(primary);$cs('csKAvailable').textContent=csFmt(available);$cs('csKClosing').textContent=csFmt(closing);$cs('csKMovement').textContent=csFmt(movement);$cs('csKMovementPct').textContent=(available?movement/available*100:0).toFixed(1)+'%';
+}
+function csRenderHistory(){
+ $cs('csHistory').innerHTML=csHistory.length?csHistory.map(e=>{
+  const d=e.snapshot_data||{},t=d.totals||{};
+  return '<tr><td>'+csEsc(new Date(e.created_at).toLocaleString('en-IN'))+'</td><td>'+csEsc(csDate(e.entry_date))+'</td><td>'+csEsc(e.anchor_name)+'</td><td>'+csEsc(e.distributor_name)+'</td><td>'+csEsc(e.entry_mode)+'</td><td>'+csFmt(t.openingStock)+'</td><td>'+csFmt(t.primarySales)+'</td><td>'+csFmt(t.closingStock)+'</td><td>'+((d.rows||[]).length)+'</td></tr>';
+ }).join(''):'<tr><td colspan="9">No saved entries yet.</td></tr>';
+}
+async function csSave(){
+ const anchor=$cs('csAnchor').value,distributor=$cs('csDistributor').value,entryDate=$cs('csEntryDate').value;
+ if(!anchor||!distributor||distributor.includes(' / '))return alert('Please verify Anchor and single Distributor mapping before saving.');
+ if(!csRows.length)return alert('Load a statement before saving.');
+ if(csRows.some(r=>r.openingStock===null||r.closingStock===null))return alert('Enter Opening Stock and Closing Stock for every row before saving.');
+ const body={anchorName:anchor,distributorName:distributor,year:Number($cs('csYear').value),month:Number($cs('csMonth').value),entryDate,mode:$cs('csMode').value,openingMode:$cs('csOpeningMode').value,rows:csRows};
+ try{
+  const r=await fetch('/api/control-statement/entry',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Save failed');
+  alert('Weekly snapshot saved. ID: '+d.id+' | '+new Date(d.savedAt).toLocaleString('en-IN'));
+  await csLoadHistory();
+ }catch(e){alert('Save failed: '+e.message);}
+}
+function csExport(){
+ if(!window.XLSX||!csRows.length)return alert('No statement data available for export.');
+ const summary=[{Anchor:$cs('csAnchor').value,Distributor:$cs('csDistributor').value,Month:csMonths[Number($cs('csMonth').value)-1],Year:$cs('csYear').value,OpeningStock:csRows.reduce((a,r)=>a+csNum(r.openingStock),0),PrimarySales:csRows.reduce((a,r)=>a+r.primarySales,0),AvailableStock:csRows.reduce((a,r)=>a+csNum(r.openingStock)+r.primarySales,0),ClosingStock:csRows.reduce((a,r)=>a+csNum(r.closingStock),0)}];
+ const details=csRows.map(r=>({...r,availableStock:csNum(r.openingStock)+r.primarySales,stockMovement:csNum(r.openingStock)+r.primarySales-csNum(r.closingStock)}));
+ const history=csHistory.map(e=>({SavedAt:e.created_at,EntryDate:e.entry_date,Anchor:e.anchor_name,Distributor:e.distributor_name,Mode:e.entry_mode,Snapshot:e.snapshot_data}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summary),'CONTROL SUMMARY');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(details),'DETAILED STOCK');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(history),'ENTRY HISTORY');
+ XLSX.writeFile(wb,'CONTROL_STATEMENT_'+$cs('csAnchor').value.replace(/[^a-z0-9]/gi,'_')+'_'+$cs('csYear').value+'_'+$cs('csMonth').value+'.xlsx');
+}
+function csBind(){
+ $cs('csLoad').addEventListener('click',csBuild);
+ $cs('csAnchor').addEventListener('change',()=>{$cs('csDistributor').value=csDistributor($cs('csAnchor').value);});
+ $cs('csMode').addEventListener('change',csBuild);
+ $cs('csOpeningMode').addEventListener('change',()=>{csApplyOpening();csRender();});
+ $cs('csEntryDate').addEventListener('change',()=>{csApplyOpening();csRender();});
+ $cs('csSave').addEventListener('click',csSave);$cs('csExport').addEventListener('click',csExport);
+ $cs('csMonth').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));});
+ $cs('csYear').addEventListener('change',()=>{const y=Number($cs('csYear').value),m=Number($cs('csMonth').value);$cs('csFrom').value=csDate(new Date(y,m-1,1));$cs('csTo').value=csDate(new Date(y,m,0));});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{csInit();csBind();});
+else{csInit();csBind();}
+})();
+</script>
 </body></html>
