@@ -126,6 +126,20 @@ const dashboardGuardOptions = {
 const requireDashboardSession = createDashboardSessionGuard({ ...dashboardGuardOptions, dataKind: 'gsv' });
 const requireSohSession = createDashboardSessionGuard({ ...dashboardGuardOptions, dataKind: 'soh' });
 const requireChatSession = createDashboardSessionGuard({ ...dashboardGuardOptions, dataKind: 'chat' });
+app.get('/api/gsv/aggregate', requireDashboardSession, async (req, res) => {
+  try {
+    if (!sharedCache.isConfigured || !await isSharedCacheEnabled()) {
+      return res.status(503).json({ success: false, error: 'Neon shared GSV cache is disabled or not configured.' });
+    }
+    const result = await sharedCache.readMbqGsvAggregate();
+    res.setHeader('Cache-Control', 'private, max-age=60');
+    res.json(result);
+  } catch (error) {
+    console.error('GSV Neon aggregate read failed:', error.message);
+    res.status(503).json({ success: false, error: 'GSV Neon aggregate is unavailable', detail: error.message });
+  }
+});
+
 app.get('/api/gsv/status', requireDashboardSession, (req, res) => res.json({ ...gsvStatus, inProgress: inFlight.has('gsv-compact.json') }));
 
 app.get('/api/gsv/summary', requireDashboardSession, async (req, res) => {
@@ -325,7 +339,7 @@ async function buildGsvCacheFromGitHub(cachePath) {
 async function getCache(name, builder) {
   const cachePath = path.join(CACHE_DIR, name);
   const refreshMs = Math.max(60_000, Number(process.env.SALES_CACHE_REFRESH_MS || 15 * 60 * 1000));
-  const useNeon = sharedCache.isConfigured && await isSharedCacheEnabled().catch(() => false);
+  const useNeon = !name.startsWith('gsv') && sharedCache.isConfigured && await isSharedCacheEnabled().catch(() => false);
   const sourceMode = useNeon ? 'neon' : 'github';
   const sourceMarker = cachePath + '.source';
   let exists = false;
@@ -400,26 +414,8 @@ async function buildSohCacheFromGitHub(cachePath) {
 
 
 async function buildGsvCache(cachePath) {
-  if (sharedCache.isConfigured && await isSharedCacheEnabled()) {
-    try {
-      const result = await sharedCache.writeActiveDatasetJson('gsv', cachePath, raw => normalizeRow(Object.fromEntries(Object.entries(raw || {}).filter(([key]) => GSV_FIELDS.has(key)))));
-      gsvStatus.stage = 'ready from Neon shared cache';
-      gsvStatus.rows = result.rows;
-      gsvStatus.updatedAt = result.loadedAt || new Date().toISOString();
-      gsvStatus.error = null;
-      console.log('DATA SOURCE: NEON CACHE | GSV rows:', result.rows, '| NEON CACHE UPDATED:', result.loadedAt || 'unknown', '| REFRESH ID:', result.refreshId, '| RELEASE:', result.releaseTag || 'unknown', '| CHECKSUM:', result.checksum || 'unknown', '|', await githubReleaseAssetTimes());
-      return result;
-    } catch (error) {
-      console.warn('GSV Neon shared cache unavailable:', error.message);
-      try {
-        const stat = await fs.promises.stat(cachePath);
-        if (stat.isFile() && stat.size > 0) {
-          console.warn('GSV: preserving last known-good local cache; Neon will be checked again on the next request.');
-          return { source: 'github', reusedLastGood: true };
-        }
-      } catch (_) {}
-    }
-  }
+  // Neon stores GSV as an aggregate, not invoice-level raw records. Keep the
+  // raw GSV cache on GitHub so detailed dashboard tabs remain complete.
   return buildGsvCacheFromGitHub(cachePath);
 }
 
