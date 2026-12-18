@@ -248,7 +248,7 @@ function norm(r){
   x.__customer=String(field(r,['Customer_Name','Customer','Billed_to_Name','Ship_to_Name','Sell_to_Customer_Name'])||x.__dbrName).trim();
 
   x.__itemCode=String(field(r,['ItemId','Item ID','Item Code','ItemCode'])||'').trim();
-  x.__skuGroup=String(field(r,['SKUGroup','SKU Group','SKU_Group','SKU Group Name','SKUGroupName','Item Group'])||'').trim();
+  x.__skuGroup=String(field(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
   x.__desc=String(field(r,['Description','Item Description'])||'').trim();
   x.__mrp=num(field(r,['MRP','MRP_Price','MRP Price','MRPPrice','Item MRP','Unit MRP']));
   x.__invoice=String(field(r,['Invoice_No','Invoice No','Invoice'])||'').trim();
@@ -9920,7 +9920,7 @@ function csBuild(){
  const map=new Map();
  selected.forEach(r=>{
   const skuCode=String(r.__itemCode||r.ItemId||r['Item ID']||r['Item Code']||'').trim();
-  const skuGroup=String(r.__skuGroup||r.SKUGroup||r['SKU Group']||r['SKU Group Name']||'').trim();
+  const skuGroup=String(r.__skuGroup||r.SKUGroup||r['SKU Group']||r['SKU Group Name']||r.CJ||r['CJ']||'').trim();
   const description=String(r.__desc||r.Description||r['Item Description']||'').trim();
   const mrp=csNum(r.__mrp??r.MRP_Price??r['MRP Price']??r.MRP??r.MRPPrice??r['Item MRP']??r['Unit MRP']);
   // Group mode keeps the SKU Group, Description and MRP detail while suppressing individual item codes.
