@@ -9954,7 +9954,8 @@ async function csSave(){
  if(!anchor||!distributor||distributor.includes(' / '))return alert('Please verify Anchor and single Distributor mapping before saving.');
  if(!csRows.length)return alert('Load a statement before saving.');
  if(csRows.some(r=>r.openingStock===null||r.closingStock===null))return alert('Enter Opening Stock and Closing Stock for every row before saving.');
- const body={anchorName:anchor,distributorName:distributor,year:Number($cs('csYear').value),month:Number($cs('csMonth').value),entryDate,mode:$cs('csMode').value,openingMode:$cs('csOpeningMode').value,rows:csRows};
+ const source=(gsvRows||[]).find(r=>String(r.__anchor||r.AnchorName||r.Anchor||'').trim()===anchor)||{};
+ const body={anchorName:anchor,distributorName:distributor,region:source.__region||source.REGION||source.Region||'',area:source.__area||source.Area||source.AreaCode||'',anchorZone:source.__anchorZone||source.AnchorZoneName||source['Anchor Zone Name']||'',year:Number($cs('csYear').value),month:Number($cs('csMonth').value),entryDate,mode:$cs('csMode').value,openingMode:$cs('csOpeningMode').value,rows:csRows};
  try{
   const r=await fetch('/api/control-statement/entry',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Save failed');
