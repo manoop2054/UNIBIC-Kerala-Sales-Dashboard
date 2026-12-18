@@ -64,10 +64,17 @@ function githubReleaseMetadata() {
   });
 }
 async function githubReleaseAssetUrl(name) {
-  const release = await githubReleaseMetadata();
-  const asset = release.assets.find(item => item.name === name);
-  if (!asset || !asset.browser_download_url) throw new Error("Latest GitHub release " + release.tag_name + " is missing asset " + name);
-  return asset.browser_download_url;
+  try {
+    const release = await githubReleaseMetadata();
+    const asset = release.assets.find(item => item.name === name);
+    if (!asset || !asset.browser_download_url) throw new Error("Latest GitHub release " + release.tag_name + " is missing asset " + name);
+    return asset.browser_download_url;
+  } catch (error) {
+    // The repository is public; download the same latest-release asset directly
+    // when GitHub's rate-limited release-metadata API is unavailable.
+    console.warn('GitHub release metadata unavailable; using public latest-release asset URL:', error.message);
+    return 'https://github.com/manoop2054/UNIBIC-Kerala-Sales-Dashboard/releases/latest/download/' + encodeURIComponent(name);
+  }
 }
 async function githubReleaseAssetTimes() {
   try {
