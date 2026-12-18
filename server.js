@@ -336,6 +336,15 @@ async function buildGsvCacheFromGitHub(cachePath) {
   }
 }
 
+async function isNeonDatasetCurrent(kind, activeVersion) {
+  if (!activeVersion || !activeVersion.checksum) return false;
+  const release = await githubReleaseMetadata();
+  const assetName = kind === 'gsv' ? 'KL.LIVE.GSV.LINK-MANOOB.xlsx' : 'LIVE.STOCK.xlsb';
+  const asset = release.assets.find(item => item.name === assetName);
+  const expectedChecksum = String(asset && asset.digest || '').replace(/^sha256:/i, '').toLowerCase();
+  return Boolean(expectedChecksum && String(activeVersion.checksum).toLowerCase() === expectedChecksum);
+}
+
 async function getCache(name, builder) {
   const cachePath = path.join(CACHE_DIR, name);
   const refreshMs = Math.max(60_000, Number(process.env.SALES_CACHE_REFRESH_MS || 15 * 60 * 1000));
