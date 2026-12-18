@@ -9882,7 +9882,8 @@ function csAreaOptions(anchorZone){
  return [...new Set((gsvRows||[]).filter(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()===anchorZone).map(r=>String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()).filter(Boolean))].sort();
 }
 function csDistributorOptions(anchorZone,area){
- return [...new Set((gsvRows||[]).filter(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()===anchorZone&&(!area||String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()===area)).map(r=>String(r.__dbrName||r.DBR_Name||r['DBR Name']||r.Sell_to_Customer_Name||r['Sell_to_Customer_Name']||r.CFA||r['CFA Name']||'').trim()).filter(Boolean))].sort();
+ if(!anchorZone||!area)return [];
+ return [...new Set((gsvRows||[]).filter(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()===anchorZone&&String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()===area).map(r=>String(r.__dbrName||r.DBR_Name||r['DBR Name']||r.Sell_to_Customer_Name||r['Sell_to_Customer_Name']||r.CFA||r['CFA Name']||'').trim()).filter(Boolean))].sort();
 }
 function csUpdateAreas(preferredArea='',preferredDistributor=''){
  const anchor=$cs('csAnchor').value,areas=csAreaOptions(anchor),areaEl=$cs('csArea');
@@ -9927,7 +9928,7 @@ async function csLoadHistory(){
   const r=await fetch('/api/control-statement/history?'+query.toString(),{credentials:'same-origin',cache:'no-store'});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'History unavailable');
   csHistory=d.entries||[];csRenderHistory();csKpis();
- }catch(e){csHistory=[];$cs('csHistory').innerHTML='<tr><td colspan="9">'+csEsc(e.message)+'</td></tr>';}
+ }catch(e){csHistory=[];$cs('csHistory').innerHTML='<tr><td colspan="10">'+csEsc(e.message)+'</td></tr>';}
 }
 function csApplyOpening(){
  const mode=$cs('csOpeningMode').value;
@@ -9963,7 +9964,7 @@ function csRenderHistory(){
  $cs('csHistory').innerHTML=csHistory.length?csHistory.map(e=>{
   const d=e.snapshot_data||{},t=d.totals||{};
   return '<tr><td>'+csEsc(new Date(e.created_at).toLocaleString('en-IN'))+'</td><td>'+csEsc(csDate(e.entry_date))+'</td><td>'+csEsc(e.anchor_zone||e.anchor_name)+'</td><td>'+csEsc(e.area)+'</td><td>'+csEsc(e.distributor_name)+'</td><td>'+csEsc(e.entry_mode)+'</td><td>'+csFmt(t.openingStock)+'</td><td>'+csFmt(t.primarySales)+'</td><td>'+csFmt(t.closingStock)+'</td><td>'+((d.rows||[]).length)+'</td></tr>';
- }).join(''):'<tr><td colspan="9">No saved entries yet.</td></tr>';
+ }).join(''):'<tr><td colspan="10">No saved entries yet.</td></tr>';
 }
 async function csSave(){
  const anchor=$cs('csAnchor').value,area=$cs('csArea').value,distributor=$cs('csDistributor').value,entryDate=$cs('csEntryDate').value;
