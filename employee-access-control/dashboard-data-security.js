@@ -108,7 +108,7 @@ function createDashboardSessionGuard({ getPool, initializeDatabase, getDatabaseS
         return next();
       }
       const resourceSets = {
-        gsv: ['tab.executive','tab.sales','tab.item','tab.dbr','tab.invoice','tab.alerts','tab.reports','report.gsv','report.dbr-wise','report.area-wise','report.zone-wise','report.anchor-zone-wise','report.customer-wise','report.discount-returns','report.export-all'],
+        gsv: ['tab.controlstatement','tab.executive','tab.sales','tab.item','tab.dbr','tab.invoice','tab.alerts','tab.reports','report.gsv','report.dbr-wise','report.area-wise','report.zone-wise','report.anchor-zone-wise','report.customer-wise','report.discount-returns','report.export-all'],
         soh: ['tab.soh','tab.reports','report.live-soh-cfa-wise','report.stock'],
         chat: ['tab.executive','tab.target','tab.sales','tab.item','tab.dbr','tab.invoice','tab.soh','tab.alerts','tab.reports','tab.targetworking','report.gsv','report.target-achievement','report.dbr-wise','report.area-wise','report.zone-wise','report.anchor-zone-wise','report.customer-wise','report.live-soh-cfa-wise','report.discount-returns','report.stock','report.export-all']
       };

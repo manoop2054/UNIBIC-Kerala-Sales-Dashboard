@@ -11,6 +11,7 @@ const XLSX = require('xlsx');
 const ExcelJS = require('exceljs');
 const { getAccessControlPool, initializeAccessControlDatabase, getAccessControlDatabaseStatus } = require('./employee-access-control/postgres-db');
 const { mountAccessControlRoutes } = require('./employee-access-control/access-control-routes');
+const { mountControlStatementRoutes } = require('./control-statement-routes');
 const { createDashboardSessionGuard, sendScopedJsonCache } = require('./employee-access-control/dashboard-data-security');
 const sharedCache = require('./shared-cache/read-from-neon');
 const sharedCacheControl = require('./shared-cache/manual-control');
@@ -20,7 +21,7 @@ const app = express();
 const opsLogger = installOpsLogging({ service: 'KERALA-SALES-DASHBOARD', app });
 // Render terminates HTTPS at its trusted proxy; use one proxy hop for req.ip rate limiting.
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '24kb' }));
+app.use(express.json({ limit: '2mb' }));
 const PORT = process.env.PORT || 10000;
 
 async function isSharedCacheEnabled() {
@@ -92,7 +93,7 @@ const GSV_FIELDS = new Set([
   'INDV Amount','Return_Invoices','Return Invoice','Return Invoices','DBR_Code','DBR Code',
   'Sell_to_Customer_No','Customer_Account','Billed_to_Code','DBR_Name','DBR Name',
   'Sell_to_Customer_Name','Customer_Name','Customer','Billed_to_Name','Ship_to_Name',
-  'ItemId','Item ID','Item Code','ItemCode','Description','Item Description','Invoice_No',
+  'ItemId','Item ID','Item Code','ItemCode','SKU Group','SKUGroup','SKU Group Name','Description','Item Description','Invoice_No',
   'Invoice No','Invoice','Order_No','Order No','Order','NKAM_ABM','ABM','ABM Name','NKAM / ABM',
   'AnchorName','Anchor','Brand','BrandName','REGION','Region','region','Region Name','REGION NAME','Region_Name','REGION_NAME','AreaCode','Area Code','Area','Area Name','AREA NAME','Area_Name','AREA_NAME','Ship_to_Code',
   'Ship to Code','ShipCode','Customer_Posting_Group','Customer Posting Group','ExternalDocNo',
@@ -194,6 +195,7 @@ function normalizeRow(r) {
     ...r,
     Invoice_No: getVal(['Invoice_No','Invoice No','Invoice']),
     ItemId: getVal(['ItemId','Item ID','ItemCode','Item Code']),
+    SKUGroup: getVal(['SKU Group','SKUGroup','SKU Group Name']),
     QuantityinCBO: getVal(['QuantityinCBD','QuantityinCBO','Quantity in CBO','CBO','CBB','QuantityinBox']) || 0,
     Description: getVal(['Description','Item Description']),
     MRP_Price: getVal(['MRP_Price','MRP Price','MRP']) || 0,
@@ -657,6 +659,13 @@ app.post('/api/chat', requireChatSession, async (req, res) => {
     console.warn('Gemini chatbot unavailable:', error.name || 'request error');
     res.status(502).json({ error: 'Gemini unavailable; local chatbot fallback remains available.' });
   }
+});
+
+mountControlStatementRoutes(app, {
+  middleware: requireDashboardSession,
+  getPool: getAccessControlPool,
+  initializeDatabase: initializeAccessControlDatabase,
+  getDatabaseStatus: getAccessControlDatabaseStatus
 });
 
 mountAccessControlRoutes(app, {

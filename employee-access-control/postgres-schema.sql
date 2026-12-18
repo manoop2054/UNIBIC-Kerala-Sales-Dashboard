@@ -126,3 +126,31 @@ BEFORE INSERT OR UPDATE OR DELETE ON employee_permissions
 FOR EACH ROW EXECUTE FUNCTION eac_protect_super_admin_permissions();
 
 COMMIT;
+
+-- Immutable weekly CONTROL STATEMENT snapshots. Every save is a new row.
+CREATE TABLE IF NOT EXISTS control_statement_entries (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  anchor_name TEXT NOT NULL,
+  distributor_name TEXT NOT NULL,
+  period_year INTEGER NOT NULL CHECK (period_year BETWEEN 2000 AND 2100),
+  period_month INTEGER NOT NULL CHECK (period_month BETWEEN 1 AND 12),
+  entry_date DATE NOT NULL,
+  entry_mode TEXT NOT NULL CHECK (entry_mode IN ('sku','group')),
+  opening_mode TEXT NOT NULL CHECK (opening_mode IN ('automatic','manual')),
+  snapshot_data JSONB NOT NULL,
+  created_by TEXT NOT NULL,
+  region TEXT,
+  area TEXT,
+  anchor_zone TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_control_statement_history
+  ON control_statement_entries(anchor_name, period_year, period_month, created_at DESC);
+CREATE TABLE IF NOT EXISTS control_statement_audit (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  entry_id BIGINT NOT NULL REFERENCES control_statement_entries(id),
+  actor_employee_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  details_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
