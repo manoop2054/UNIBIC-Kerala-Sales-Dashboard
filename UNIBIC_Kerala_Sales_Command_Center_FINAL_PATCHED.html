@@ -9987,7 +9987,9 @@ function csBuild(){
   const matches=sohByItem.get(item.skuCode)||[];
   const match=matches.find(r=>!item.mrp||csNum(csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice']))===item.mrp)||matches[0];
   if(match){
-   if(!item.skuGroup)item.skuGroup=String(csSourceField(match,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','CJ'])||'').trim();
+   const liveSkuGroup=String(csSourceField(match,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Item Group','CJ'])||'').trim();
+   // LIVE SOH ItemAttribute.SKUGroup is the authoritative SKU Group; replace any GSV fallback value.
+   if(liveSkuGroup)item.skuGroup=liveSkuGroup;
    if(!item.description)item.description=String(csSourceField(match,['DESCRIPTION','Description','ITEM DESCRIPTION'])||'').trim();
    if(!item.mrp)item.mrp=csNum(csSourceField(match,['MRP','MRP_Price','MRP Price','MRPPrice']));
   }
