@@ -9973,6 +9973,9 @@ function csBuild(){
   catalog.set(key,old);
  };
  allDistributorRows.forEach(addCatalog);
+ // Use LIVE SOH as the complete SKU master so unbilled and zero-sales SKU Groups
+ // are still available for this distributor's stock statement.
+ (soh||[]).forEach(addCatalog);
  // Enrich missing SKU Group/description/MRP from LIVE SOH master rows by item code and MRP.
  const sohByItem=new Map();
  (soh||[]).forEach(r=>{
