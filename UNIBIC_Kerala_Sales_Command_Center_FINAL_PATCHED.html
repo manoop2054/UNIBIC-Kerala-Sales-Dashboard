@@ -1753,52 +1753,50 @@ setTimeout(()=>{
 #clmanagement .clm-intro{color:#64748b;margin:0 0 14px}#clmanagement .clm-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}#clmanagement .clm-toolbar .field{min-width:260px;flex:1}#clmanagement .clm-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#clmanagement .clm-customer-card{border:1px solid #dbe5f0;border-radius:12px;background:#fff;overflow:hidden;min-width:0}#clmanagement .clm-card-head{padding:12px 14px;background:#eef5fc;border-bottom:1px solid #dbe5f0;display:flex;gap:10px;align-items:center;justify-content:space-between}#clmanagement .clm-card-head h3{margin:0;font-size:15px;color:#17365d}#clmanagement .clm-card-body{padding:14px}#clmanagement .clm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#clmanagement .clm-fields .field{min-width:0}#clmanagement .clm-fields input,#clmanagement .clm-fields select{width:100%;box-sizing:border-box}#clmanagement .clm-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#clmanagement .clm-kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px}#clmanagement .clm-kpi small{display:block;color:#64748b;font-size:10px;text-transform:uppercase}#clmanagement .clm-kpi b{display:block;margin-top:4px;overflow-wrap:anywhere}#clmanagement .clm-bill-wrap{overflow:auto;margin-top:10px}#clmanagement .clm-bill-table{border-collapse:collapse;width:100%;font-size:11px;white-space:nowrap}#clmanagement .clm-bill-table th,#clmanagement .clm-bill-table td{border:1px solid #dbe5f0;padding:6px 7px;text-align:left}#clmanagement .clm-bill-table th{background:#f1f5f9;color:#334155}#clmanagement .clm-notice{padding:10px 12px;border:1px solid #f3d7a4;background:#fff9e9;color:#7c4a03;border-radius:8px;margin:10px 0;font-size:12px}#clmanagement .clm-status{font-size:12px;color:#475569}#clmanagement .clm-btn{border:0;border-radius:7px;padding:9px 12px;background:#1769e0;color:white;cursor:pointer;font-weight:600}#clmanagement .clm-btn.secondary{background:#e2e8f0;color:#1e293b}@media(max-width:850px){#clmanagement .clm-customer-grid{grid-template-columns:1fr}}@media(max-width:520px){#clmanagement .clm-fields{grid-template-columns:1fr}#clmanagement .clm-kpis{grid-template-columns:1fr}}
 </style><style>#targetWorking{display:none!important}#tmAllDataTable th{position:sticky;top:0;background:#eef4fb;z-index:1;white-space:nowrap}#tmAllDataTable td{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}#tmAllDetails .tablewrap{border:1px solid #e1e8f0;border-radius:10px}</style>
 <style id="control-statement-css">
-#controlstatement{padding-bottom:22px}
-#controlstatement>.sectiontitle{display:flex;align-items:center;gap:12px;padding:17px 22px;margin:0 0 5px;border-radius:15px;background:linear-gradient(105deg,#10396f,#145ca4 62%,#17477f);color:#fff!important;font-size:24px;box-shadow:0 7px 18px #113a692e}
-#controlstatement>.sectiontitle:before{content:"▣";display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#ffffff29;font-size:30px}
-#controlstatement>.sectiontitle span{font-style:italic;font-size:12px!important}
-#controlstatement>.subhead{margin:0 0 14px;padding:0 3px;color:#60748c;font-size:12px}
-#controlstatement .cs-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding:15px;margin:12px 0;background:linear-gradient(135deg,#fff,#f2f7ff);border:1px solid #d6e5f5;border-radius:14px;box-shadow:0 4px 16px #193e6912}
-#controlstatement .cs-field{min-width:0}#controlstatement .cs-field label{font-size:10px;text-transform:uppercase;letter-spacing:.35px;color:#244f7b}
-#controlstatement .cs-field input,#controlstatement .cs-field select{height:38px;border:1px solid #cbdced;border-radius:8px;background:#fff}
-#controlstatement .cs-field input:focus,#controlstatement .cs-field select:focus{outline:none;border-color:#3185d5;box-shadow:0 0 0 3px #3185d51f}
-#controlstatement .cs-toolbar>.cs-btn{align-self:end;min-height:39px}
-#controlstatement .cs-btn{border:0;border-radius:9px;padding:10px 14px;background:linear-gradient(135deg,#145db4,#287fc5);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #1769c229}
-#controlstatement .cs-btn.secondary{background:linear-gradient(135deg,#e9f2fc,#dce9f8);color:#194b7c;border:1px solid #ccdeef;box-shadow:none}
-#controlstatement .cs-notice{padding:10px 13px;border:1px solid #d7e7f8;border-left:4px solid #3286cf;border-radius:9px;background:#f0f7ff;color:#244d77;font-size:12px;margin:10px 0}
-#controlstatement .cs-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:14px 0}
-#controlstatement .cs-kpi{position:relative;overflow:hidden;min-height:91px;border:1px solid #142d4b0f;border-radius:13px;padding:14px 16px;background:linear-gradient(140deg,var(--cs-a),var(--cs-b));box-shadow:0 5px 14px #142d4b1c}
-#controlstatement .cs-kpi:after{content:"";position:absolute;width:76px;height:76px;border:12px solid #ffffff24;border-radius:50%;right:-20px;top:-25px}
-#controlstatement .cs-kpi small{position:relative;z-index:1;display:block;color:#ffffffed;font-size:10px;font-weight:800;letter-spacing:.4px}
-#controlstatement .cs-kpi b{position:relative;z-index:1;display:block;color:#fff;font-size:25px;margin-top:8px;font-variant-numeric:tabular-nums}
-#controlstatement .cs-kpi em{position:relative;z-index:1;display:block;margin-top:1px;color:#ffffffed;font-size:10px;font-style:normal}
-#controlstatement .cs-kpi:nth-child(1){--cs-a:#d9edff;--cs-b:#b9dcfb}#controlstatement .cs-kpi:nth-child(1) small,#controlstatement .cs-kpi:nth-child(1) b,#controlstatement .cs-kpi:nth-child(1) em{color:#12467f}
-#controlstatement .cs-kpi:nth-child(2){--cs-a:#d9f4e8;--cs-b:#bcebd6}#controlstatement .cs-kpi:nth-child(2) small,#controlstatement .cs-kpi:nth-child(2) b,#controlstatement .cs-kpi:nth-child(2) em{color:#126143}
-#controlstatement .cs-kpi:nth-child(3){--cs-a:#ffedce;--cs-b:#ffe0ad}#controlstatement .cs-kpi:nth-child(3) small,#controlstatement .cs-kpi:nth-child(3) b,#controlstatement .cs-kpi:nth-child(3) em{color:#92500b}
-#controlstatement .cs-kpi:nth-child(4){--cs-a:#eddefb;--cs-b:#dfc8f6}#controlstatement .cs-kpi:nth-child(4) small,#controlstatement .cs-kpi:nth-child(4) b,#controlstatement .cs-kpi:nth-child(4) em{color:#63328e}
-#controlstatement .cs-hidden-kpi{display:none!important}
-#controlstatement .cs-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0;padding:10px 12px;border:1px solid #dce8f5;border-radius:12px;background:#f7faff}
-#controlstatement .cs-month-picker{min-width:180px}#controlstatement .cs-month-picker summary{border:1px solid #ccdaeb;border-radius:8px;color:#244d77;background:#fff}
-#controlstatement .cs-month-options{border-radius:9px;box-shadow:0 8px 24px #0f172a20}
-#controlstatement .cs-table-wrap{width:100%;overflow:auto;max-height:55vh;border:1px solid #d7e3f0;border-radius:12px;background:#fff;box-shadow:0 4px 15px #142d4b0f}
-#controlstatement .cs-table{border-collapse:collapse;width:100%;min-width:1120px;table-layout:auto;font-size:11px}
-#controlstatement .cs-table th,#controlstatement .cs-table td{box-sizing:border-box;padding:8px 10px;border-bottom:1px solid #e5eaf0;white-space:nowrap;vertical-align:middle}
-#controlstatement .cs-table thead th{position:sticky;top:0;z-index:2;background:linear-gradient(100deg,#173e70,#225f99);color:#fff;border-bottom:0;padding-top:11px;padding-bottom:11px}
-#controlstatement .cs-table tbody tr:nth-child(even){background:#f6f9fd}#controlstatement .cs-table tbody tr:hover{background:#edf6ff}
-#controlstatement .cs-table th.cs-num,#controlstatement .cs-table td.cs-num{text-align:right;font-variant-numeric:tabular-nums}
-#controlstatement .cs-table th.cs-text,#controlstatement .cs-table td.cs-text{text-align:left}
-#controlstatement .cs-table td.cs-input{text-align:right;min-width:125px}
-#controlstatement .cs-table td.cs-input input{display:block;width:100%;max-width:110px;box-sizing:border-box;margin-left:auto;border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;text-align:right}
-#controlstatement .cs-subtitle{display:flex;align-items:center;gap:8px;margin:0 0 9px;padding:11px 13px;border-radius:9px;background:#eaf3fc;color:#194d7d;border-left:4px solid #2b83c7;font-size:14px}
-#controlstatement .cs-bottom-panels{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(190px,.9fr) minmax(190px,.9fr);gap:12px;margin-top:14px;align-items:stretch}
-#controlstatement .cs-bottom-panel{min-width:0;padding:10px;border:1px solid #d8e5f2;border-radius:12px;background:linear-gradient(145deg,#fff,#f6f9fd);box-shadow:0 4px 14px #142d4b0f}
-#controlstatement .cs-history-wrap{max-height:230px;box-shadow:none}#controlstatement .cs-history-wrap .cs-table{min-width:850px}
-#controlstatement .cs-alert-card{min-height:78px;padding:13px;border-radius:9px;background:#fff5e8;border-left:4px solid #e6a03a;color:#754a12;font-size:12px;font-weight:700;line-height:1.6}
-#controlstatement .cs-insight{display:flex;justify-content:space-between;gap:8px;padding:12px 3px;border-bottom:1px solid #e5edf6;font-size:12px;color:#40536b}
-#controlstatement .cs-insight b{color:#174c7d;text-align:right}
-#controlstatement .cs-footer-note{margin-top:12px;padding:10px 13px;border:1px solid #cfe2f6;border-radius:9px;background:linear-gradient(90deg,#e7f3ff,#f2f8ff);color:#244d77;font-size:11px}
-@media(max-width:1100px){#controlstatement .cs-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}#controlstatement .cs-bottom-panels{grid-template-columns:1fr 1fr}#controlstatement .cs-history-panel{grid-column:1/-1}}
-@media(max-width:680px){#controlstatement .cs-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}#controlstatement .cs-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#controlstatement .cs-bottom-panels{grid-template-columns:1fr}#controlstatement .cs-history-panel{grid-column:auto}#controlstatement>.sectiontitle{font-size:18px;padding:13px}#controlstatement>.sectiontitle:before{width:38px;height:38px;font-size:23px}#controlstatement .cs-kpi{padding:11px;min-height:80px}#controlstatement .cs-kpi b{font-size:20px}}
+.cs-toolbar{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr));gap:10px;padding:14px;margin-bottom:12px}
+.cs-field{display:flex;flex-direction:column;gap:5px;min-width:0}.cs-field label{font-size:11px;font-weight:800;color:#475569}.cs-field input,.cs-field select{height:36px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 9px;min-width:0;background:#fff;color:#1e293b}
+.cs-btn{border:0;border-radius:8px;padding:9px 14px;background:#1769e0;color:#fff;font-weight:800;cursor:pointer}.cs-btn.secondary{background:#e8eef7;color:#1e3a5f}
+.cs-notice{padding:10px 13px;border-radius:9px;background:#eef5ff;color:#24466e;font-size:12px;margin:10px 0}
+.cs-kpis{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:9px;margin:12px 0}
+.cs-kpi{background:#fff;border:1px solid #dce5ef;border-radius:11px;padding:12px;box-shadow:0 2px 8px #1e293b0a}.cs-kpi small{display:block;color:#64748b;font-size:10px;font-weight:800}.cs-kpi b{display:block;font-size:19px;color:#17365c;margin-top:5px}
+.cs-actions{display:flex;align-items:flex-end;flex-wrap:wrap;gap:9px;margin:12px 0}.cs-month-picker{position:relative;min-width:180px;font-size:11px;color:#1e293b}.cs-month-picker summary{list-style:none;cursor:pointer;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#fff;font-weight:800}.cs-month-picker summary::-webkit-details-marker{display:none}.cs-month-picker summary:after{content:" ▾";float:right}.cs-month-options{position:absolute;z-index:20;top:calc(100% + 4px);left:0;display:grid;grid-template-columns:repeat(3,1fr);gap:5px 12px;min-width:190px;padding:10px;background:#fff;border:1px solid #cbd5e1;border-radius:9px;box-shadow:0 8px 24px #0f172a20}.cs-month-options label{display:flex;align-items:center;gap:5px;white-space:nowrap}.cs-month-options input{margin:0}.cs-table-wrap{width:100%;overflow:auto;max-height:55vh;border:1px solid #dce4ed;border-radius:10px;background:#fff}
+.cs-table{border-collapse:collapse;width:100%;min-width:1120px;table-layout:auto;font-size:11px}.cs-table th,.cs-table td{box-sizing:border-box;padding:8px 10px;border-bottom:1px solid #e5eaf0;white-space:nowrap;vertical-align:middle}.cs-table th{position:sticky;top:0;background:#edf3fa;z-index:2;color:#334155;text-align:left}.cs-table th.cs-num,.cs-table td.cs-num{text-align:right;font-variant-numeric:tabular-nums}.cs-table th.cs-text,.cs-table td.cs-text{text-align:left}.cs-table td.cs-input{text-align:right;min-width:125px}.cs-table td.cs-input input{display:block;width:100%;max-width:110px;box-sizing:border-box;margin-left:auto;border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}.cs-subtitle{font-size:15px;margin:18px 0 9px}
+@media(max-width:900px){.cs-toolbar{grid-template-columns:repeat(2,minmax(130px,1fr))}.cs-kpis{grid-template-columns:repeat(3,minmax(100px,1fr))}}
+@media(max-width:520px){.cs-toolbar{grid-template-columns:1fr}.cs-kpis{grid-template-columns:repeat(2,minmax(100px,1fr))}}
+
+/* Visual-only Control Statement refresh */
+#controlstatement{padding-bottom:24px}
+#controlstatement>.sectiontitle{display:flex;align-items:center;gap:10px;padding:15px 18px;margin:0 0 7px;border-radius:14px;background:linear-gradient(105deg,#123b70 0%,#1769b2 58%,#248bc5 100%);color:#fff!important;font-size:20px;letter-spacing:.25px;box-shadow:0 7px 18px rgba(23,82,145,.18)}
+#controlstatement>.subhead{margin:0 0 16px;padding:0 3px;color:#64748b;font-size:12px}
+#controlstatement .cs-toolbar{background:linear-gradient(135deg,#fff 0%,#f4f8ff 100%);border:1px solid #d8e6f5;border-radius:15px;box-shadow:0 5px 18px rgba(25,62,105,.07);padding:16px;gap:12px}
+#controlstatement .cs-field label{font-size:10px;text-transform:uppercase;letter-spacing:.45px;color:#31577e}
+#controlstatement .cs-field input,#controlstatement .cs-field select{height:39px;border:1px solid #cbdced;border-radius:9px;box-shadow:inset 0 1px 2px rgba(20,50,80,.025);transition:border-color .15s,box-shadow .15s}
+#controlstatement .cs-field input:focus,#controlstatement .cs-field select:focus{outline:none;border-color:#3185d5;box-shadow:0 0 0 3px rgba(49,133,213,.12)}
+#controlstatement .cs-btn{border-radius:10px;padding:10px 16px;background:linear-gradient(135deg,#1769c2,#258bd0);box-shadow:0 3px 8px rgba(23,105,194,.18);transition:transform .15s,box-shadow .15s}
+#controlstatement .cs-btn:hover{transform:translateY(-1px);box-shadow:0 6px 13px rgba(23,105,194,.2)}
+#controlstatement .cs-btn.secondary{background:linear-gradient(135deg,#e8f1fb,#dce9f8);color:#1e4c79;box-shadow:none;border:1px solid #cfdef0}
+#controlstatement .cs-notice{border:1px solid #d7e7f8;border-left:4px solid #3286cf;border-radius:10px;background:#f0f7ff;color:#244d77;padding:11px 14px}
+#controlstatement #csAlerts{border-left-color:#e5a13a;background:#fff8e9;border-color:#f3dfb8;color:#80551b}
+#controlstatement .cs-kpis{grid-template-columns:repeat(6,minmax(105px,1fr));gap:11px;margin:14px 0}
+#controlstatement .cs-kpi{position:relative;overflow:hidden;min-height:88px;border:0;border-radius:13px;padding:13px 14px;background:linear-gradient(140deg,var(--cs-a),var(--cs-b));box-shadow:0 6px 15px rgba(20,45,75,.12)}
+#controlstatement .cs-kpi:after{content:"";position:absolute;width:76px;height:76px;border:13px solid rgba(255,255,255,.13);border-radius:50%;right:-19px;top:-25px}
+#controlstatement .cs-kpi small{position:relative;z-index:1;color:rgba(255,255,255,.9);font-size:9px;letter-spacing:.45px}
+#controlstatement .cs-kpi b{position:relative;z-index:1;color:#fff;font-size:21px;margin-top:9px}
+#controlstatement .cs-kpi:nth-child(1){--cs-a:#1769aa;--cs-b:#3195d2}
+#controlstatement .cs-kpi:nth-child(2){--cs-a:#13865e;--cs-b:#31b582}
+#controlstatement .cs-kpi:nth-child(3){--cs-a:#d27a19;--cs-b:#f0a33f}
+#controlstatement .cs-kpi:nth-child(4){--cs-a:#7250ad;--cs-b:#9875d2}
+#controlstatement .cs-kpi:nth-child(5){--cs-a:#087e91;--cs-b:#20a8b5}
+#controlstatement .cs-kpi:nth-child(6){--cs-a:#c04d68;--cs-b:#e4778e}
+#controlstatement .cs-actions{align-items:center;padding:11px 13px;border:1px solid #dce8f5;border-radius:13px;background:#f7faff}
+#controlstatement .cs-month-picker summary{border-radius:9px;border-color:#ccdaeb;color:#244d77}
+#controlstatement .cs-table-wrap{border:1px solid #d7e3f0;border-radius:13px;box-shadow:0 4px 15px rgba(20,45,75,.06)}
+#controlstatement .cs-table thead th{background:linear-gradient(100deg,#173e70,#225f99);color:#fff;border-bottom:0;padding-top:11px;padding-bottom:11px}
+#controlstatement .cs-table tbody tr:nth-child(even){background:#f6f9fd}
+#controlstatement .cs-table tbody tr:hover{background:#edf6ff}
+#controlstatement .cs-subtitle{display:flex;align-items:center;gap:8px;margin:20px 0 10px;padding:11px 14px;border-radius:10px;background:#eaf3fc;color:#194d7d;border-left:4px solid #2b83c7;font-size:15px}
+@media(max-width:1100px){#controlstatement .cs-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#controlstatement .cs-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){#controlstatement .cs-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#controlstatement .cs-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}#controlstatement>.sectiontitle{font-size:17px;padding:13px}#controlstatement .cs-kpi{padding:11px;min-height:80px}#controlstatement .cs-kpi b{font-size:18px}}
 </style></head>
 <body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="brandmark">U</div><div><b>UNIBIC</b><small>KERALA SALES COMMAND CENTER</small></div></div>
@@ -2137,13 +2135,14 @@ setTimeout(()=>{
     <div class="cs-field"><label>📦 Opening Stock</label><select id="csOpeningMode"><option value="automatic">Automatic – Previous Closing</option><option value="manual">Manual Entry</option></select></div>
     <button class="cs-btn" id="csLoad">🔄 &nbsp; Load Statement</button>
   </div>
-  <div id="csNotice" class="cs-notice">Select an Anchor and period, then load the statement.</div>
+  <div id="csNotice" class="cs-notice">Select an Anchor and period, then load the statement.</div><div id="csAlerts" class="cs-notice">Entry Pending</div>
   <div class="cs-kpis">
-    <div class="cs-kpi"><small>📦 OPENING STOCK</small><b id="csKOpening">0</b><em>CBB</em></div>
-    <div class="cs-kpi"><small>📈 PRIMARY SALES</small><b id="csKPrimary">0</b><em>CBB · GSV Auto</em></div>
-    <div class="cs-kpi"><small>🏁 CLOSING STOCK</small><b id="csKClosing">0</b><em>CBB</em></div>
-    <div class="cs-kpi"><small>🔄 STOCK MOVEMENT</small><b id="csKMovement">0</b><em id="csKMovementPct">0%</em></div>
-    <div class="cs-kpi cs-hidden-kpi"><b id="csKAvailable">0</b></div>
+    <div class="cs-kpi"><small>📦 OPENING STOCK</small><b id="csKOpening">0</b></div>
+    <div class="cs-kpi"><small>📈 PRIMARY SALES (CBB)</small><b id="csKPrimary">0</b></div>
+    <div class="cs-kpi"><small>🧮 AVAILABLE STOCK</small><b id="csKAvailable">0</b></div>
+    <div class="cs-kpi"><small>🏁 CLOSING STOCK</small><b id="csKClosing">0</b></div>
+    <div class="cs-kpi"><small>🔄 STOCK MOVEMENT</small><b id="csKMovement">0</b></div>
+    <div class="cs-kpi"><small>📊 STOCK MOVEMENT %</small><b id="csKMovementPct">0%</b></div>
   </div>
   <div class="cs-actions">
     <details id="csSalesMonthPicker" class="cs-month-picker">
@@ -2154,11 +2153,8 @@ setTimeout(()=>{
     <button class="cs-btn secondary" id="csExport">📊 &nbsp; Export Excel</button>
   </div>
   <div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>SKU Code</th><th>SKU Group</th><th>Description</th><th>MRP</th><th>Primary Sales (CBB)</th><th>Opening Stock</th><th>Closing Stock</th><th>Available Stock</th><th>Stock Movement</th><th>Movement %</th></tr></thead><tbody id="csRows"><tr><td colspan="10">No statement loaded.</td></tr></tbody></table></div>
-  <div class="cs-bottom-panels">
-    <div class="cs-bottom-panel cs-history-panel"><h3 class="cs-subtitle">🕘 &nbsp; Entry History</h3><div class="cs-table-wrap cs-history-wrap"><table class="cs-table"><thead><tr><th>Saved At</th><th>Entry Date</th><th>Anchor Zone</th><th>Area</th><th>Distributor / CFA</th><th>Entry Mode</th><th>Opening</th><th>Primary Sales</th><th>Closing</th><th>Rows</th></tr></thead><tbody id="csHistory"><tr><td colspan="10">No saved entries.</td></tr></tbody></table></div></div>
-    <div class="cs-bottom-panel"><h3 class="cs-subtitle">🔔 &nbsp; Stock Alerts</h3><div id="csAlerts" class="cs-alert-card">Entry Pending</div></div>
-    <div class="cs-bottom-panel"><h3 class="cs-subtitle">💡 &nbsp; Quick Insights</h3><div class="cs-insight"><span>Available Stock</span><b id="csInsightAvailable">0 CBB</b></div><div class="cs-insight"><span>Movement %</span><b id="csInsightMovementPct">0%</b></div><div class="cs-insight"><span>Primary Sales Source</span><b>GSV Auto</b></div></div>
-  </div><div class="cs-footer-note">ℹ️ Opening Stock is carried forward from the previous saved Closing Stock when Automatic mode is selected.</div>
+  <h3 class="cs-subtitle">🕘 &nbsp; Entry History &amp; Saved Snapshots</h3>
+  <div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>Saved At</th><th>Entry Date</th><th>Anchor Zone</th><th>Area</th><th>Distributor / CFA</th><th>Entry Mode</th><th>Opening</th><th>Primary Sales</th><th>Closing</th><th>Rows</th></tr></thead><tbody id="csHistory"><tr><td colspan="9">No saved entries.</td></tr></tbody></table></div>
 </section>
 </main></div><div id="toast" class="toast"></div>
 <script>
@@ -10135,10 +10131,7 @@ function csRender(){
 function csKpis(){
  const visible=csVisibleRows().map(x=>x.row);
  const opening=visible.reduce((a,r)=>a+csNum(r.openingStock),0),primary=visible.reduce((a,r)=>a+r.primarySales,0),closing=visible.reduce((a,r)=>a+csNum(r.closingStock),0),available=opening+primary,movement=available-closing;
- const movementPct=(available?movement/available*100:0).toFixed(1)+'%';
- $cs('csKOpening').textContent=csFmt(opening);$cs('csKPrimary').textContent=csFmt(primary);$cs('csKAvailable').textContent=csFmt(available);$cs('csKClosing').textContent=csFmt(closing);$cs('csKMovement').textContent=csFmt(movement);$cs('csKMovementPct').textContent=movementPct;
- if($cs('csInsightAvailable'))$cs('csInsightAvailable').textContent=csFmt(available)+' CBB';
- if($cs('csInsightMovementPct'))$cs('csInsightMovementPct').textContent=movementPct;
+ $cs('csKOpening').textContent=csFmt(opening);$cs('csKPrimary').textContent=csFmt(primary);$cs('csKAvailable').textContent=csFmt(available);$cs('csKClosing').textContent=csFmt(closing);$cs('csKMovement').textContent=csFmt(movement);$cs('csKMovementPct').textContent=(available?movement/available*100:0).toFixed(1)+'%';
  const missing=csRows.some(r=>r.openingStock===null),pending=csRows.some(r=>r.closingStock===null),increase=closing>available;
  const flags=[];if(pending)flags.push('Entry Pending');if(missing)flags.push('Missing Previous Closing Stock');if(increase)flags.push('Closing Stock Increase');if(csHistory.some(e=>csDate(e.entry_date)<$cs('csEntryDate').value))flags.push('Previous Entry Available');if(!csRows.length)flags.push('Entry Pending');
  $cs('csAlerts').textContent=flags.length?flags.join(' • '):'No alerts';
