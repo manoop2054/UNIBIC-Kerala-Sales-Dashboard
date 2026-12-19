@@ -99,9 +99,19 @@ const $=id=>document.getElementById(id);
 let skuMaster=[],dbrMaster=[],skuVisible=[],lineCounter=0,activeSubmissionId=null;
 const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function findHeader(rows,required){
-  for(let r=0;r<Math.min(rows.length,25);r++){
+  for(let r=0;r<Math.min(rows.length,50);r++){
     const cells=(rows[r]||[]).map(norm);
-    const indexes=required.map(names=>cells.findIndex(c=>names.includes(c)));
+    const indexes=required.map((names,idx)=>{
+      const exact=cells.findIndex(c=>names.includes(c));
+      if(exact>=0)return exact;
+      return cells.findIndex(c=>{
+        if(idx===0 && names.some(n=>n.includes('sku')))return c.includes('sku')&&c.includes('group');
+        if(idx===1 && names.some(n=>n==='mrp'||n==='mrpvalue'))return c.includes('mrp');
+        if(idx===0 && names.some(n=>n.includes('shipto')||n==='dbrcode'))return (c.includes('shipto')||c.includes('dbr'))&&c.includes('code');
+        if(idx===1 && names.some(n=>n.includes('invoicing')||n==='dbrname'))return c.includes('name')&&(c.includes('invoic')||c.includes('dbr')||c.includes('customer'));
+        return false;
+      });
+    });
     if(indexes.every(i=>i>=0))return {row:r,indexes};
   }
   return null;
