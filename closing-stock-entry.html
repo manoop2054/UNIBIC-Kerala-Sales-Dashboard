@@ -180,11 +180,16 @@ function validate(){
   if(!$('employeeCode').value.trim())errors.push('Enter Employee Code.');
   const cards=[...$('skuList').querySelectorAll('.sku-card')];
   if(cards.length!==skuMaster.length)errors.push('Clear the SKU search to include all SKU Groups before review.');
-  cards.forEach(card=>[...card.querySelectorAll('.line')].forEach((line,i)=>{
-    const mrp=line.querySelector('.mrp').value,qty=line.querySelector('.qty').value;
-    if(!mrp)errors.push(card.dataset.group+': select MRP for line '+(i+1)+'.');
-    if(qty.trim()===''||!Number.isFinite(Number(qty))||Number(qty)<0)errors.push(card.dataset.group+': enter a valid CBB quantity for line '+(i+1)+' (use 0 if no stock).');
-  }));
+  cards.forEach(card=>{
+    const usedMrps=new Set();
+    [...card.querySelectorAll('.line')].forEach((line,i)=>{
+      const mrp=line.querySelector('.mrp').value,qty=line.querySelector('.qty').value;
+      if(!mrp)errors.push(card.dataset.group+': select MRP for line '+(i+1)+'.');
+      else if(usedMrps.has(mrp))errors.push(card.dataset.group+': MRP '+mrp+' is selected more than once.');
+      else usedMrps.add(mrp);
+      if(qty.trim()===''||!Number.isFinite(Number(qty))||Number(qty)<0)errors.push(card.dataset.group+': enter a valid CBB quantity for line '+(i+1)+' (use 0 if no stock).');
+    });
+  });
   return errors;
 }
 function makeReview(){
