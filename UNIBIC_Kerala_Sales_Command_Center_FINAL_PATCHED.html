@@ -9897,7 +9897,17 @@ function csAnchorOptions(area){
 }
 function csDistributorOptions(anchorZone,area){
  if(!anchorZone||!area)return [];
- return [...new Set((gsvRows||[]).filter(r=>String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim()===anchorZone&&String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim()===area).map(r=>String(r.__dbrName||r.DBR_Name||r['DBR Name']||r.Sell_to_Customer_Name||r['Sell_to_Customer_Name']||r.CFA||r['CFA Name']||'').trim()).filter(Boolean))].sort();
+ const key=v=>String(v??'').trim().toLocaleLowerCase().replace(/\s+/g,' ');
+ const names=(gsvRows||[]).filter(r=>{
+  const raw=r.raw_data||r.rawData||{};
+  const rowArea=r.__area||csSourceField(r,['AreaCode','Area Code','Area'])||csSourceField(raw,['AreaCode','Area Code','Area']);
+  const rowAnchor=r.__anchorZone||csSourceField(r,['AnchorZoneName','Anchor Zone Name','Anchor Zone','AnchorZone'])||csSourceField(raw,['AnchorZoneName','Anchor Zone Name','Anchor Zone','AnchorZone']);
+  return key(rowArea)===key(area)&&key(rowAnchor)===key(anchorZone);
+ }).map(r=>{
+  const raw=r.raw_data||r.rawData||{};
+  return String(r.__dbrName||csSourceField(r,['DBR_Name','DBR Name','Sell_to_Customer_Name','Sell to Customer Name','TBIName','TBI Name','CFA','CFA Name'])||csSourceField(raw,['DBR_Name','DBR Name','Sell_to_Customer_Name','Sell to Customer Name','TBIName','TBI Name','CFA','CFA Name'])||'').trim();
+ }).filter(Boolean);
+ return [...new Set(names)].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
 }
 function csUpdateAnchors(preferredAnchor='',preferredDistributor=''){
  const area=$cs('csArea').value,anchors=csAnchorOptions(area),el=$cs('csAnchor');
