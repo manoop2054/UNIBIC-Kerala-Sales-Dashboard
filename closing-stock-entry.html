@@ -96,7 +96,7 @@ footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
 'use strict';
 const MASTER_URL='https://raw.githubusercontent.com/manoop2054/UNIBIC-Kerala-Sales-Dashboard/main/CLOSING_STOCK_SKU_MASTER.xlsx';
 const $=id=>document.getElementById(id);
-let skuMaster=[],dbrMaster=[],skuVisible=[],lineCounter=0;
+let skuMaster=[],dbrMaster=[],skuVisible=[],lineCounter=0,activeSubmissionId=null;
 const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function findHeader(rows,required){
   for(let r=0;r<Math.min(rows.length,25);r++){
@@ -226,8 +226,9 @@ $('backBtn').addEventListener('click',()=>{$('reviewView').classList.add('hidden
 $('submitBtn').addEventListener('click',async()=>{
   const btn=$('submitBtn');btn.disabled=true;$('submitStatus').textContent='Submitting securely to Google Sheet...';
   const selected=dbrMaster.find(x=>x.code===$('dbr').value);
+  if(!activeSubmissionId)activeSubmissionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'CS-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
   const payload={
-    submissionId:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'CS-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),
+    submissionId:activeSubmissionId,
     dbr:selected.code+' | '+selected.name,
     employeeName:$('employeeName').value.trim(),
     employeeCode:$('employeeCode').value.trim(),
