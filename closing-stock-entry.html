@@ -207,8 +207,9 @@ $('dbrSearch').addEventListener('input',()=>{
 });
 $('skuSearch').addEventListener('input',()=>{
   const q=$('skuSearch').value.toLowerCase().trim();
-  const list=skuMaster.filter(x=>x.group.toLowerCase().includes(q));
-  renderSkuList(list);
+  [...$('skuList').querySelectorAll('.sku-card')].forEach(card=>{
+    card.classList.toggle('hidden',!card.dataset.group.toLowerCase().includes(q));
+  });
 });
 $('reviewBtn').addEventListener('click',()=>{
   $('entryError').textContent='';
