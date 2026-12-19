@@ -9943,14 +9943,13 @@ function csSourceField(row,names){
 function csSelectedSalesMonths(){return [...($cs('csSalesMonthPicker')?.querySelectorAll('input[type="checkbox"]:checked')||[])].map(el=>Number(el.value)).sort((a,b)=>a-b);}
 function csBuild(){
  const anchor=$cs('csAnchor').value,area=$cs('csArea').value,distributor=$cs('csDistributor').value,from=$cs('csFrom').value,to=$cs('csTo').value,mode=$cs('csMode').value;
- if(!anchor){$cs('csNotice').textContent='Please select an Anchor Zone.';return;}
- if(!area){$cs('csNotice').textContent='Please select an Area for this Anchor Zone.';return;}
- if(!distributor){$cs('csNotice').textContent='Please select a Distributor / CFA.';return;}
+ if(!distributor){$cs('csNotice').textContent='Please select a Distributor / CFA. Area and Anchor Zone are optional.';return;}
+ const key=v=>String(v??'').trim().toLocaleLowerCase().replace(/\s+/g,' ');
  const belongsToDistributor=r=>{
   const a=String(r.__anchorZone||r.AnchorZoneName||r['Anchor Zone Name']||r['Anchor Zone']||'').trim();
   const ar=String(r.__area||r.AreaCode||r['Area Code']||r.Area||'').trim();
   const db=String(r.__dbrName||r.DBR_Name||r['DBR Name']||r.Sell_to_Customer_Name||r.CFA||r['CFA Name']||'').trim();
-  return a===anchor&&ar===area&&db===distributor;
+  return key(db)===key(distributor)&&(!anchor||key(a)===key(anchor))&&(!area||key(ar)===key(area));
  };
  const allDistributorRows=(gsvRows||[]).filter(belongsToDistributor);
  const selected=allDistributorRows.filter(r=>{
@@ -10034,11 +10033,11 @@ function csBuild(){
  csRows.sort((a,b)=>(a.skuGroup||'').localeCompare(b.skuGroup||'')||a.mrp-b.mrp||(a.description||'').localeCompare(b.description||''));
  csPopulateRowFilters();
  const ungrouped=csRows.filter(r=>!r.skuGroup).length;
- $cs('csNotice').textContent=csRows.length.toLocaleString('en-IN')+' catalogue item rows loaded for '+csEsc(area)+' / '+csEsc(distributor)+(salesMonths.length?'. Sales Month Selection: '+salesMonths.join(', ')+'. Only items with sales in those month numbers are included.':', including the full historical catalogue')+'. '+selected.length.toLocaleString('en-IN')+' GSV rows contributed Primary Sales for the selected date range.'+(ungrouped?' '+ungrouped+' rows still have no SKU Group in the available GSV/LIVE SOH source.':'');
+ $cs('csNotice').textContent=csRows.length.toLocaleString('en-IN')+' catalogue item rows loaded for '+(area?csEsc(area)+' / ':'')+(anchor?csEsc(anchor)+' / ':'')+csEsc(distributor)+(salesMonths.length?'. Sales Month Selection: '+salesMonths.join(', ')+'. Only items with sales in those month numbers are included.':', including the full historical catalogue')+'. '+selected.length.toLocaleString('en-IN')+' GSV rows contributed Primary Sales for the selected date range.'+(ungrouped?' '+ungrouped+' rows still have no SKU Group in the available GSV/LIVE SOH source.':'');
  csLoadHistory().then(()=>{csApplyOpening();csRender();});
 }
 async function csLoadHistory(){
- const anchor=$cs('csAnchor').value,area=$cs('csArea').value,distributor=$cs('csDistributor').value;if(!anchor)return;
+ const anchor=$cs('csAnchor').value,area=$cs('csArea').value,distributor=$cs('csDistributor').value;if(!distributor)return;
  try{
   const query=new URLSearchParams({anchor,area,distributor});
   const r=await fetch('/api/control-statement/history?'+query.toString(),{credentials:'same-origin',cache:'no-store'});
