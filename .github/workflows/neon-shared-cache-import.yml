@@ -2,6 +2,10 @@ name: Refresh Neon shared cache
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'shared-cache/import-release-to-neon.js'
   schedule:
     # Daily safety check in case an existing release asset is replaced
     # without a release-published event.
