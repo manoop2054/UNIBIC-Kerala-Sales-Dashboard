@@ -9879,9 +9879,15 @@ function csInit(){
  const oldAnchor=$cs('csAnchor').value,oldArea=$cs('csArea').value,oldDistributor=$cs('csDistributor').value,now=new Date(),m=$cs('csMonth'),y=$cs('csYear');
  if(!m.options.length)m.innerHTML=csMonths.map((x,i)=>'<option value="'+(i+1)+'">'+x+'</option>').join('');
  if(!y.options.length)y.innerHTML=Array.from({length:7},(_,i)=>now.getFullYear()-3+i).map(x=>'<option>'+x+'</option>').join('');
- if(!m.value)m.value=String(now.getMonth()+1);if(!y.value)y.value=String(now.getFullYear());
- if(!$cs('csFrom').value){const first=new Date(now.getFullYear(),now.getMonth(),1),last=new Date(now.getFullYear(),now.getMonth()+1,0);$cs('csFrom').value=csDate(first);$cs('csTo').value=csDate(last);}
- if(!csInitialized)$cs('csEntryDate').value=csDate(now);
+ if(!csInitialized){
+  // Select the actual current month/year on the first dashboard load; the browser
+  // otherwise defaults to the first options (Jan / earliest year in the list).
+  m.value=String(now.getMonth()+1);
+  y.value=String(now.getFullYear());
+  const first=new Date(now.getFullYear(),now.getMonth(),1),last=new Date(now.getFullYear(),now.getMonth()+1,0);
+  $cs('csFrom').value=csDate(first);$cs('csTo').value=csDate(last);
+  $cs('csEntryDate').value=csDate(now);
+ }
  const areas=csAreaOptions();
  $cs('csArea').innerHTML='<option value="">Select Area</option>'+areas.map(a=>'<option value="'+csEsc(a)+'">'+csEsc(a)+'</option>').join('');
  if(areas.includes(oldArea))$cs('csArea').value=oldArea;
