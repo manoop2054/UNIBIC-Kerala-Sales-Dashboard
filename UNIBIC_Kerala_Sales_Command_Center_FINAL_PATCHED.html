@@ -9926,6 +9926,15 @@ function csUpdateDistributors(preferredDistributor=''){
  if(names.includes(preferredDistributor))el.value=preferredDistributor;else if(names.length===1)el.value=names[0];
 }
 function csKey(r,mode){return mode==='group'?String(r.skuGroup||'UNMAPPED'):String(r.skuCode||'')+'|'+String(r.mrp||0);}
+function csSkuGroupValue(row){
+ const nested=row?.ItemAttribute?.SKUGroup??row?.['ItemAttribute.SKUGroup']??row?.['Item Attribute']?.SKUGroup??row?.['ItemAttribute']?.['SKUGroup'];
+ if(nested!==undefined&&nested!==null&&String(nested).trim()!=='')return String(nested).trim();
+ for(const k of ['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName']){
+  const v=row?.[k];if(v!==undefined&&v!==null&&String(v).trim()!=='')return String(v).trim();
+ }
+ const key=Object.keys(row||{}).find(k=>/^(itemattribute[._ ]*)?skugroup$/i.test(String(k).replace(/[^a-z0-9._ ]/gi,''))&&String(row[k]??'').trim()!=='');
+ return key?String(row[key]).trim():'';
+}
 function csSourceField(row,names){
  const normKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const nestedSkuGroup=row?.ItemAttribute?.SKUGroup??row?.['ItemAttribute.SKUGroup']??row?.['Item Attribute']?.SKUGroup??row?.['ItemAttribute']?.['SKUGroup'];
@@ -9963,7 +9972,7 @@ function csBuild(){
   const skuCode=String(r.__itemCode||csSourceField(r,['ItemId','Item ID','Item Code','ItemCode','ITEMID'])||'').trim();
   const description=String(r.__desc||csSourceField(r,['Description','Item Description','DESCRIPTION'])||'').trim();
   const mrp=csNum(r.__mrp??csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice','Item MRP','Unit MRP']));
-  const skuGroup=String(csSourceField(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||r.__skuGroup||'').trim();
+  const skuGroup=csSkuGroupValue(r);
   if(!skuCode&&!description)return;
   const key=(skuCode||description)+'|'+mrp;
   const old=catalog.get(key)||{skuCode,skuGroup,description,mrp};
@@ -9987,7 +9996,7 @@ function csBuild(){
   const matches=sohByItem.get(item.skuCode)||[];
   const match=matches.find(r=>!item.mrp||csNum(csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice']))===item.mrp)||matches[0];
   if(match){
-   const liveSkuGroup=String(csSourceField(match,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Item Group','CJ'])||'').trim();
+   const liveSkuGroup=csSkuGroupValue(match);
    // LIVE SOH ItemAttribute.SKUGroup is the authoritative SKU Group; replace any GSV fallback value.
    if(liveSkuGroup)item.skuGroup=liveSkuGroup;
    if(!item.description)item.description=String(csSourceField(match,['DESCRIPTION','Description','ITEM DESCRIPTION'])||'').trim();
@@ -10018,7 +10027,7 @@ function csBuild(){
   const mrp=csNum(r.__mrp??csSourceField(r,['MRP','MRP_Price','MRP Price','MRPPrice']));
   const itemKey=(code||description)+'|'+mrp;
   const item=catalog.get(itemKey);
-  const group=String(item?.skuGroup||r.__skuGroup||csSourceField(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','CJ'])||'').trim();
+  const group=String(item?.skuGroup||csSkuGroupValue(r)||'').trim();
   const key=mode==='group'?group+'|'+mrp:itemKey;
   if(mode==='group'&&!group)return;
   salesByKey.set(key,(salesByKey.get(key)||0)+csNum(r.__cbb??r.QuantityinCBO??r['Quantity in CBO']??r.CBB));
