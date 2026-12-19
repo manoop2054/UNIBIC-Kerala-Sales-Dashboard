@@ -116,6 +116,57 @@ const GSV_FIELDS = new Set([
 const inFlight = new Map();
 const gsvStatus = { stage: 'idle', rows: 0, startedAt: null, updatedAt: null, error: null };
 app.get('/', (req, res) => res.sendFile(DASHBOARD));
+app.get('/closing-stock-entry', (req, res) => res.sendFile(path.join(__dirname, 'closing-stock-entry.html')));
+
+// Secure server-side proxy: the Apps Script token is never sent to the browser.
+app.post('/api/closing-stock/submit', async (req, res) => {
+  try {
+    const token = process.env.CLOSING_STOCK_API_TOKEN;
+    const webAppUrl = 'https://script.google.com/macros/s/AKfycbwpgN9IhpKlQN-QKq7OmwTF2VDGUJf66IsrRzy9nTIVn8X6x5IX0ESJ4Tk7nVXQtGT1/exec';
+    if (!token) return res.status(503).json({ success: false, message: 'Closing Stock API is not configured on the server.' });
+
+    const body = req.body || {};
+    const { submissionId, dbr, employeeName, employeeCode, items } = body;
+    if (!submissionId || !dbr || !employeeName || !employeeCode || !Array.isArray(items) || !items.length || items.length > 250) {
+      return res.status(400).json({ success: false, message: 'Required submission details or stock rows are missing.' });
+    }
+    for (const item of items) {
+      const qty = Number(item && item.closingCbb);
+      if (!item || !String(item.skuGroup || '').trim() || item.mrp === undefined || item.mrp === null || String(item.mrp).trim() === '' || !Number.isFinite(qty) || qty < 0) {
+        return res.status(400).json({ success: false, message: 'Every SKU Group / MRP row must have a valid Closing Stock CBB quantity. Enter 0 when there is no stock.' });
+      }
+    }
+
+    const upstream = await fetch(webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token,
+        submissionId: String(submissionId),
+        dbr: String(dbr),
+        employeeName: String(employeeName),
+        employeeCode: String(employeeCode),
+        items: items.map(item => ({
+          skuGroup: String(item.skuGroup).trim(),
+          mrp: String(item.mrp).trim(),
+          closingCbb: Number(item.closingCbb)
+        }))
+      }),
+      redirect: 'follow'
+    });
+    const raw = await upstream.text();
+    let result;
+    try { result = JSON.parse(raw); }
+    catch { throw new Error('Closing Stock API returned an unreadable response (HTTP ' + upstream.status + ').'); }
+    if (!upstream.ok || result.success !== true) {
+      return res.status(502).json({ success: false, message: result.message || 'Google Sheet submission failed.' });
+    }
+    return res.json({ success: true, rowsSaved: result.rowsSaved || 0, message: result.message || 'Closing Stock submitted successfully.' });
+  } catch (error) {
+    console.error('Closing Stock submission failed:', error.message);
+    return res.status(502).json({ success: false, message: error.message || 'Closing Stock submission failed.' });
+  }
+});
 app.get('/admin-center-preview', (req, res) => res.sendFile(path.join(__dirname, 'employee-access-control', 'admin-panel-preview.html')));
 app.get('/health', (req, res) => res.json({ ok: true, service: 'UNIBIC Sales Dashboard API' }));
 const dashboardGuardOptions = {

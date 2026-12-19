@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b4e">
+<title>UNIBIC | Closing Stock Entry</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{font-family:Inter,Arial,sans-serif;color:#18283c;background:#f2f5f9;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9}
+header{background:linear-gradient(115deg,#102b4e,#164d76);color:#fff;padding:19px 16px 17px}
+.head{max-width:900px;margin:auto}
+.brand{font-size:12px;letter-spacing:1.6px;font-weight:800;opacity:.82}
+h1{font-size:22px;margin:7px 0 4px}
+.sub{font-size:13px;opacity:.85}
+main{max-width:900px;margin:14px auto;padding:0 12px 36px}
+.panel{background:#fff;border:1px solid #e0e7ef;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 3px 12px #102b4e0a}
+.section-title{font-size:15px;font-weight:800;margin:0 0 12px;color:#173b5e}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field label{display:block;font-size:12px;font-weight:700;color:#536477;margin-bottom:5px}
+input,select{width:100%;min-height:43px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:9px 10px;font:inherit;font-size:14px;color:#172b42}
+input:focus,select:focus{outline:2px solid #93c5fd;border-color:#2563eb}
+select:disabled{background:#f3f6f9;color:#8793a1}
+.status{font-size:12px;color:#52667b;margin-top:8px}
+.status.error{color:#b42318}
+.search{margin-bottom:10px}
+.sku-list{display:grid;gap:9px}
+.sku-card{border:1px solid #e1e8f0;border-radius:11px;padding:10px;background:#fbfcfe}
+.sku-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
+.sku-name{font-size:13px;font-weight:800;line-height:1.3;color:#173b5e;overflow-wrap:anywhere}
+.sku-index{font-size:11px;color:#77869a;white-space:nowrap}
+.line{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,.72fr);gap:8px;margin-top:7px}
+.line .field label{font-size:11px}
+.line input,.line select{min-height:39px;font-size:13px}
+.add-line{margin-top:8px;border:0;background:#e8f2fb;color:#13517e;font-weight:800;border-radius:8px;padding:8px 10px;font-size:12px}
+.actions{display:flex;gap:9px;margin-top:14px}
+button{border:0;border-radius:10px;padding:12px 15px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.primary{background:#1265a1;color:white;flex:1}
+.secondary{background:#e8eef5;color:#233c55}
+button:disabled{opacity:.55;cursor:not-allowed}
+.note{font-size:12px;color:#66788a;line-height:1.45}
+.hidden{display:none!important}
+.review-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #edf1f5;font-size:13px}
+.review-row strong{text-align:right;overflow-wrap:anywhere}
+.success{color:#137547;font-weight:800}
+.error-text{color:#b42318;font-size:13px;margin-top:10px}
+footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
+@media(max-width:520px){header{padding:16px 14px}.grid{grid-template-columns:1fr}.panel{padding:12px}.line{grid-template-columns:minmax(0,1fr) 112px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="brand">UNIBIC KERALA · SALES OPERATIONS</div><h1>Closing Stock Entry</h1><div class="sub">DBR-wise monthly closing stock submission</div></div></header>
+<main>
+  <section id="entryView">
+    <div class="panel">
+      <h2 class="section-title">DBR & Employee Details</h2>
+      <div class="field" style="margin-bottom:10px"><label for="dbrSearch">Search DBR Code / Name</label><input id="dbrSearch" class="search" placeholder="Type DBR code or distributor name" autocomplete="off"></div>
+      <div class="field" style="margin-bottom:10px"><label for="dbr">Select DBR *</label><select id="dbr" disabled><option value="">Loading DBR Master...</option></select></div>
+      <div class="grid">
+        <div class="field"><label for="employeeName">Employee Name *</label><input id="employeeName" maxlength="100" placeholder="Enter employee name"></div>
+        <div class="field"><label for="employeeCode">Employee Code *</label><input id="employeeCode" maxlength="40" placeholder="Enter employee code"></div>
+      </div>
+      <div id="masterStatus" class="status">Loading SKU and DBR master from the approved Excel file...</div>
+    </div>
+    <div class="panel">
+      <h2 class="section-title">Closing Stock by SKU Group</h2>
+      <input id="skuSearch" class="search" placeholder="Search SKU Group..." autocomplete="off">
+      <div class="note" style="margin-bottom:10px">Enter Closing Stock in CBB for every SKU Group. Enter 0 when there is no stock. Use “Add another MRP” only when the same SKU Group has stock under more than one MRP.</div>
+      <div id="skuList" class="sku-list"><div class="status">SKU master is loading...</div></div>
+    </div>
+    <div class="actions"><button id="reviewBtn" class="primary" disabled>Review Submission</button></div>
+    <div id="entryError" class="error-text"></div>
+  </section>
+  <section id="reviewView" class="hidden">
+    <div class="panel">
+      <h2 class="section-title">Review Before Submit</h2>
+      <div id="reviewDetails"></div>
+      <div class="note" style="margin-top:10px">Please verify the DBR, employee details, MRP selections and all CBB quantities. Once submitted, the record will be saved in the central Google Sheet.</div>
+      <div class="actions"><button id="backBtn" class="secondary">Back to Edit</button><button id="submitBtn" class="primary">Confirm & Submit</button></div>
+      <div id="submitStatus" class="status"></div>
+    </div>
+  </section>
+  <section id="doneView" class="hidden">
+    <div class="panel">
+      <h2 class="section-title success">Submission Successful</h2>
+      <p id="doneMessage">Closing Stock data has been saved.</p>
+      <p class="note">Keep the submission confirmation for your reference. Do not submit the same closing stock again unless a fresh submission is required.</p>
+    </div>
+  </section>
+  <footer>UNIBIC Kerala · Closing Stock Entry</footer>
+</main>
+<script>
+(function(){
+'use strict';
+const MASTER_URL='https://raw.githubusercontent.com/manoop2054/UNIBIC-Kerala-Sales-Dashboard/main/CLOSING_STOCK_SKU_MASTER.xlsx';
+const $=id=>document.getElementById(id);
+let skuMaster=[],dbrMaster=[],skuVisible=[],lineCounter=0,activeSubmissionId=null;
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function findHeader(rows,required){
+  for(let r=0;r<Math.min(rows.length,25);r++){
+    const cells=(rows[r]||[]).map(norm);
+    const indexes=required.map(names=>cells.findIndex(c=>names.includes(c)));
+    if(indexes.every(i=>i>=0))return {row:r,indexes};
+  }
+  return null;
+}
+function loadMasters(){
+  if(!window.XLSX){$('masterStatus').textContent='Excel reader could not load. Refresh and try again.';$('masterStatus').className='status error';return;}
+  fetch(MASTER_URL,{cache:'no-store'}).then(resp=>{if(!resp.ok)throw new Error('Master workbook download failed (HTTP '+resp.status+').');return resp.arrayBuffer();})
+  .then(buf=>{
+    const wb=XLSX.read(buf,{type:'array'});
+    if(wb.SheetNames.length<2)throw new Error('The approved workbook must contain SKU–MRP Master and DBR Master sheets.');
+    const skuRows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const dbrRows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[1]],{header:1,defval:''});
+    const sh=findHeader(skuRows,[['skugroup','itemattributeskugroup','skugroupname'],['mrp','mrpvalue','maximumretailprice']]);
+    const dh=findHeader(dbrRows,[['shiptocode','dbrcode','customercode'],['invoicingname','dbrname','customername']]);
+    if(!sh)throw new Error('Could not identify SKU Group and MRP columns in Sheet 1.');
+    if(!dh)throw new Error('Could not identify Ship_to_Code and Invoicing_Name columns in Sheet 2.');
+    const map=new Map();
+    skuRows.slice(sh.row+1).forEach(row=>{
+      const group=String(row[sh.indexes[0]]??'').trim(),mrp=String(row[sh.indexes[1]]??'').trim();
+      if(!group||!mrp)return;
+      if(!map.has(group))map.set(group,new Set());
+      map.get(group).add(mrp);
+    });
+    skuMaster=[...map.entries()].map(([group,mrps])=>({group,mrps:[...mrps].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}));
+    const seen=new Set();
+    dbrMaster=dbrRows.slice(dh.row+1).map(row=>({code:String(row[dh.indexes[0]]??'').trim(),name:String(row[dh.indexes[1]]??'').trim()}))
+      .filter(x=>x.code&&x.name&&!seen.has(x.code)&&(seen.add(x.code),true));
+    if(!skuMaster.length||!dbrMaster.length)throw new Error('The workbook masters are empty or could not be read.');
+    renderDbrOptions(dbrMaster);
+    renderSkuList(skuMaster);
+    $('masterStatus').textContent=skuMaster.length+' SKU Groups · '+dbrMaster.length+' DBRs loaded from the master workbook.';
+    $('masterStatus').className='status';
+    $('reviewBtn').disabled=false;
+  }).catch(err=>{$('masterStatus').textContent=err.message;$('masterStatus').className='status error';$('reviewBtn').disabled=true;});
+}
+function renderDbrOptions(list){
+  const select=$('dbr'),current=select.value;
+  select.innerHTML='<option value="">Select DBR</option>'+list.map(x=>'<option value="'+escapeAttr(x.code)+'">'+escapeHtml(x.code+' — '+x.name)+'</option>').join('');
+  select.disabled=false;
+  if(current)select.value=current;
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function escapeAttr(v){return escapeHtml(v);}
+function mrpOptions(options){return '<option value="">Select MRP</option>'+options.map(x=>'<option value="'+escapeAttr(x)+'">'+escapeHtml(x)+'</option>').join('');}
+function addLine(group,options,host){
+  const id='line'+(++lineCounter),line=document.createElement('div');line.className='line';line.dataset.group=group;
+  line.innerHTML='<div class="field"><label>MRP</label><select class="mrp">'+mrpOptions(options)+'</select></div><div class="field"><label>Closing CBB *</label><input class="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter CBB"></div>';
+  host.appendChild(line);return line;
+}
+function renderSkuList(list){
+  skuVisible=list;
+  const host=$('skuList');host.innerHTML='';
+  list.forEach((item,index)=>{
+    const card=document.createElement('div');card.className='sku-card';card.dataset.group=item.group;
+    card.innerHTML='<div class="sku-head"><div class="sku-name">'+escapeHtml(item.group)+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div><button type="button" class="add-line">+ Add another MRP</button>';
+    const lines=card.querySelector('.lines');addLine(item.group,item.mrps,lines);
+    card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines));
+    host.appendChild(card);
+  });
+  if(!list.length)host.innerHTML='<div class="status">No matching SKU Group.</div>';
+}
+function getLines(){
+  return [...$('skuList').querySelectorAll('.sku-card')].flatMap(card=>[...card.querySelectorAll('.line')].map(line=>({
+    skuGroup:card.dataset.group,mrp:line.querySelector('.mrp').value,qty:line.querySelector('.qty').value
+  })));
+}
+function buildAllLines(){
+  return [...document.querySelectorAll('#skuList .sku-card')].flatMap(card=>[...card.querySelectorAll('.line')].map(line=>({
+    skuGroup:card.dataset.group,mrp:line.querySelector('.mrp').value,qty:line.querySelector('.qty').value
+  })));
+}
+function validate(){
+  const errors=[];
+  if(!$('dbr').value)errors.push('Select a DBR.');
+  if(!$('employeeName').value.trim())errors.push('Enter Employee Name.');
+  if(!$('employeeCode').value.trim())errors.push('Enter Employee Code.');
+  const cards=[...$('skuList').querySelectorAll('.sku-card')];
+  if(cards.length!==skuMaster.length)errors.push('Clear the SKU search to include all SKU Groups before review.');
+  cards.forEach(card=>{
+    const usedMrps=new Set();
+    [...card.querySelectorAll('.line')].forEach((line,i)=>{
+      const mrp=line.querySelector('.mrp').value,qty=line.querySelector('.qty').value;
+      if(!mrp)errors.push(card.dataset.group+': select MRP for line '+(i+1)+'.');
+      else if(usedMrps.has(mrp))errors.push(card.dataset.group+': MRP '+mrp+' is selected more than once.');
+      else usedMrps.add(mrp);
+      if(qty.trim()===''||!Number.isFinite(Number(qty))||Number(qty)<0)errors.push(card.dataset.group+': enter a valid CBB quantity for line '+(i+1)+' (use 0 if no stock).');
+    });
+  });
+  return errors;
+}
+function makeReview(){
+  const code=$('dbr').value,dbr=dbrMaster.find(x=>x.code===code);
+  const rows=buildAllLines(),total=rows.reduce((s,x)=>s+Number(x.qty||0),0);
+  $('reviewDetails').innerHTML=[
+    ['DBR',dbr?dbr.code+' — '+dbr.name:code],
+    ['Employee', $('employeeName').value.trim()],
+    ['Employee Code',$('employeeCode').value.trim()],
+    ['SKU Groups',skuMaster.length],
+    ['MRP Lines',rows.length],
+    ['Total Closing CBB',total.toLocaleString('en-IN',{maximumFractionDigits:2})]
+  ].map(x=>'<div class="review-row"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(x[1])+'</strong></div>').join('')+
+  '<div style="margin-top:12px;font-size:13px;font-weight:800;color:#173b5e">SKU Group / MRP / Closing CBB</div>'+
+  rows.map(x=>'<div class="review-row"><span>'+escapeHtml(x.skuGroup+' · MRP '+x.mrp)+'</span><strong>'+escapeHtml(x.qty)+'</strong></div>').join('');
+}
+$('dbrSearch').addEventListener('input',()=>{
+  const q=$('dbrSearch').value.toLowerCase().trim();
+  renderDbrOptions(dbrMaster.filter(x=>(x.code+' '+x.name).toLowerCase().includes(q)));
+});
+$('skuSearch').addEventListener('input',()=>{
+  const q=$('skuSearch').value.toLowerCase().trim();
+  [...$('skuList').querySelectorAll('.sku-card')].forEach(card=>{
+    card.classList.toggle('hidden',!card.dataset.group.toLowerCase().includes(q));
+  });
+});
+$('reviewBtn').addEventListener('click',()=>{
+  $('entryError').textContent='';
+  const errors=validate();
+  if(errors.length){$('entryError').textContent=errors.slice(0,8).join(' ')+(errors.length>8?' (and '+(errors.length-8)+' more issues).':'');return;}
+  makeReview();$('entryView').classList.add('hidden');$('reviewView').classList.remove('hidden');window.scrollTo(0,0);
+});
+$('backBtn').addEventListener('click',()=>{$('reviewView').classList.add('hidden');$('entryView').classList.remove('hidden');window.scrollTo(0,0);});
+$('submitBtn').addEventListener('click',async()=>{
+  const btn=$('submitBtn');btn.disabled=true;$('submitStatus').textContent='Submitting securely to Google Sheet...';
+  const selected=dbrMaster.find(x=>x.code===$('dbr').value);
+  if(!activeSubmissionId)activeSubmissionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'CS-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+  const payload={
+    submissionId:activeSubmissionId,
+    dbr:selected.code+' | '+selected.name,
+    employeeName:$('employeeName').value.trim(),
+    employeeCode:$('employeeCode').value.trim(),
+    items:buildAllLines().map(x=>({skuGroup:x.skuGroup,mrp:x.mrp,closingCbb:Number(x.qty)}))
+  };
+  try{
+    const resp=await fetch('/api/closing-stock/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await resp.json();
+    if(!resp.ok||data.success!==true)throw new Error(data.message||'Submission failed.');
+    $('reviewView').classList.add('hidden');$('doneView').classList.remove('hidden');
+    $('doneMessage').textContent='Submission received successfully. '+(data.rowsSaved||payload.items.length)+' SKU / MRP rows saved to Google Sheet.';
+    window.scrollTo(0,0);
+  }catch(err){$('submitStatus').textContent=err.message;$('submitStatus').className='status error';btn.disabled=false;}
+});
+loadMasters();
+})();
+</script>
+</body>
+</html>
