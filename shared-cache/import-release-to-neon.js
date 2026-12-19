@@ -1,5 +1,5 @@
 'use strict';
-// Standalone GitHub Release -> Neon importer. Not connected to either dashboard yet.
+// GitHub Release -> Neon importer. Rechecks raw GSV detail completeness even when the release checksum is unchanged.
 // Run: SHARED_CACHE_DATABASE_URL="..." node shared-cache/import-release-to-neon.js
 // Uses a separate Neon URL; existing dashboard database variables are never read.
 const https=require('https'),http=require('http'),fs=require('fs'),os=require('os'),path=require('path'),crypto=require('crypto');
