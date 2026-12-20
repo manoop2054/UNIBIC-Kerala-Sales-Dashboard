@@ -31,7 +31,7 @@ select:disabled{background:#f3f6f9;color:#8793a1}
 .sku-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
 .sku-name{font-size:13px;font-weight:800;line-height:1.3;color:#173b5e;overflow-wrap:anywhere}
 .sku-index{font-size:11px;color:#77869a;white-space:nowrap}
-.line{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,.72fr);gap:8px;margin-top:7px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,.72fr) 66px;gap:8px;margin-top:7px;align-items:end}.remove-line{min-height:39px;padding:8px 7px;background:#fff0ef;color:#b42318;border:1px solid #ffd2ce;border-radius:8px;font-size:11px}.remove-placeholder{height:39px}
 .line .field label{font-size:11px}
 .line input,.line select{min-height:39px;font-size:13px}
 .add-line{margin-top:8px;border:0;background:#e8f2fb;color:#13517e;font-weight:800;border-radius:8px;padding:8px 10px;font-size:12px}
@@ -47,7 +47,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .success{color:#137547;font-weight:800}
 .error-text{color:#b42318;font-size:13px;margin-top:10px}
 footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
-@media(max-width:520px){header{padding:16px 14px}.grid{grid-template-columns:1fr}.panel{padding:12px}.line{grid-template-columns:minmax(0,1fr) 112px}h1{font-size:20px}}
+@media(max-width:520px){header{padding:16px 14px}.grid{grid-template-columns:1fr}.panel{padding:12px}.line{grid-template-columns:minmax(0,1fr) 96px 58px;gap:6px}h1{font-size:20px}}
 </style>
 </head>
 <body>
@@ -156,9 +156,10 @@ function renderDbrOptions(list){
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escapeAttr(v){return escapeHtml(v);}
 function mrpOptions(options){return '<option value="">Select MRP</option>'+options.map(x=>'<option value="'+escapeAttr(x)+'">'+escapeHtml(x)+'</option>').join('');}
-function addLine(group,options,host){
+function addLine(group,options,host,removable=false){
   const id='line'+(++lineCounter),line=document.createElement('div');line.className='line';line.dataset.group=group;
-  line.innerHTML='<div class="field"><label>MRP</label><select class="mrp">'+mrpOptions(options)+'</select></div><div class="field"><label>Closing CBB *</label><input class="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter CBB"></div>';
+  line.innerHTML='<div class="field"><label>MRP</label><select class="mrp">'+mrpOptions(options)+'</select></div><div class="field"><label>Closing CBB *</label><input class="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter CBB"></div>'+(removable?'<button type="button" class="remove-line" aria-label="Remove this MRP row" title="Remove this MRP row">Remove</button>':'<div class="remove-placeholder" aria-hidden="true"></div>');
+  if(removable)line.querySelector('.remove-line').addEventListener('click',()=>line.remove());
   host.appendChild(line);return line;
 }
 function renderSkuList(list){
@@ -173,7 +174,7 @@ function renderSkuList(list){
     const card=document.createElement('div');card.className='sku-card';card.dataset.group=item.group;
     card.innerHTML='<div class="sku-head"><div class="sku-name">'+escapeHtml(item.group)+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div><button type="button" class="add-line">+ Add another MRP</button>';
     const lines=card.querySelector('.lines');addLine(item.group,item.mrps,lines);
-    card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines));
+    card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines,true));
     return card;
   }
   function updateBatchControls(){
