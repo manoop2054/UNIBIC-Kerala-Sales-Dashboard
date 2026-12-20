@@ -164,7 +164,10 @@ function escapeAttr(v){return escapeHtml(v);}
 function mrpOptions(options){return '<option value="">Select MRP</option>'+options.map(x=>'<option value="'+escapeAttr(x)+'">'+escapeHtml(x)+'</option>').join('');}
 function addLine(group,options,host,removable=false){
   const id='line'+(++lineCounter),line=document.createElement('div');line.className='line';line.dataset.group=group;
-  line.innerHTML='<div class="field"><label>MRP</label><select class="mrp">'+mrpOptions(options)+'</select></div><div class="field"><label>Closing CBB *</label><input class="qty" type="number" min="0" step="any" inputmode="decimal" value="0" placeholder="Enter CBB"></div>'+(removable?'<button type="button" class="remove-line" aria-label="Remove this MRP row" title="Remove this MRP row">Remove</button>':'<div class="remove-placeholder" aria-hidden="true"></div>');
+  const mrpControl=options.length===1
+    ? '<select class="mrp" hidden><option value="'+escapeAttr(options[0])+'" selected>'+escapeHtml(options[0])+'</option></select><div class="mrp-fixed">'+escapeHtml(options[0])+'</div>'
+    : '<select class="mrp">'+mrpOptions(options)+'</select>';
+  line.innerHTML='<div class="field"><label>MRP</label>'+mrpControl+'</div><div class="field"><label>Closing CBB *</label><input class="qty" type="number" min="0" step="any" inputmode="decimal" value="0" placeholder="Enter CBB"></div>'+(removable?'<button type="button" class="remove-line" aria-label="Remove this MRP row" title="Remove this MRP row">Remove</button>':'<div class="remove-placeholder" aria-hidden="true"></div>');
   if(removable)line.querySelector('.remove-line').addEventListener('click',()=>line.remove());
   host.appendChild(line);return line;
 }
