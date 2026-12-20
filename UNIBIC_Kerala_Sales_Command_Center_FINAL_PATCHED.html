@@ -9967,7 +9967,7 @@ function buildReport(){
  reportRows=selected.map(r=>{
   const opening=previousClosing(r),primary=primaryFor(r,from,to),closing=n(r['Closing Stock CBB']),available=opening===null?null:opening+primary,movement=available===null?null:available-closing;
   const d=parseDbr(r.DBR),meta=gsvMeta.get(d.code)||{};
-  const caseSize=n(r['Case Size']),mrpValue=n(r.MRP),unitValueLakhs=caseSize*mrpValue/100000;
+  const caseSize=n(r['Case Size']),mrpValue=n(r.MRP),unitValueLakhs=caseSize*mrpValue*0.75/100000;
   return{timestamp:r.Timestamp,submissionId:r['Submission ID'],dbr:meta.name||d.name,dbrCode:d.code,employeeName:r['Employee Name'],employeeCode:r['Employee Code'],skuGroup:r['SKU Group'],mrp:mrpValue,closing,caseSize,value:n(r['Closing Stock Value (Lakhs)']),opening,openingValue:opening===null?null:opening*unitValueLakhs,primary,primaryValue:primary*unitValueLakhs,available,movement,movementValue:movement===null?null:movement*unitValueLakhs,pct:available?movement/available*100:null};
  });
  reportRows.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp)||a.dbr.localeCompare(b.dbr));
