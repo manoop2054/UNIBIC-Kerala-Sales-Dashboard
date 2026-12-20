@@ -2143,8 +2143,8 @@ setTimeout(()=>{
     <div class="cs-kpi"><small>📊 MOVEMENT %</small><b id="csKMovementPct">0%</b></div>
   </div>
   <div class="cs-table-wrap"><table class="cs-table"><thead><tr>
-    <th>Submission Date</th><th>Submission ID</th><th>DBR</th><th>Employee Name</th><th>Employee Code</th><th>SKU Group</th><th>MRP</th><th>Closing Stock CBB</th><th>Case Size</th><th>Closing Stock Value (Lakhs)</th><th>Opening Stock</th><th>Primary Sales (CBB)</th><th>Stock Movement</th><th>Movement %</th>
-  </tr></thead><tbody id="csRows"><tr><td colspan="14">Click Load Statement to retrieve weekly submissions.</td></tr></tbody></table></div>
+    <th>Submission Date</th><th>DBR</th><th>Employee Name</th><th>Employee Code</th><th>SKU Group</th><th>MRP</th><th>Closing Stock CBB</th><th>Case Size</th><th>Closing Stock Value (Lakhs)</th><th>Opening Stock</th><th>Opening Stock Value (Lakhs)</th><th>Primary Sales (CBB)</th><th>Primary Sales Value (Lakhs)</th><th>Stock Movement</th><th>Stock Movement Value (Lakhs)</th><th>Movement %</th>
+  </tr></thead><tbody id="csRows"><tr><td colspan="16">Click Load Statement to retrieve weekly submissions.</td></tr></tbody></table></div>
 </section>
 </main></div><div id="toast" class="toast"></div>
 <script>
@@ -6587,7 +6587,7 @@ document.addEventListener('DOMContentLoaded',loadLiveData);</script><script>
           (key==='Description'?'min-width:240px;':'')+'">'+escI(v)+'</td>';
       }).join('');
       return '<tr>'+cells+'</tr>';
-    }).join('') || '<tr><td colspan="14" class="empty">No invoice data for the selected filters.</td></tr>';
+    }).join('') || '<tr><td colspan="16" class="empty">No invoice data for the selected filters.</td></tr>';
 
     const table=$i('invoiceDetailTable');
     if (table) {
@@ -9967,17 +9967,18 @@ function buildReport(){
  reportRows=selected.map(r=>{
   const opening=previousClosing(r),primary=primaryFor(r,from,to),closing=n(r['Closing Stock CBB']),available=opening===null?null:opening+primary,movement=available===null?null:available-closing;
   const d=parseDbr(r.DBR),meta=gsvMeta.get(d.code)||{};
-  return{timestamp:r.Timestamp,submissionId:r['Submission ID'],dbr:meta.name||d.name,dbrCode:d.code,employeeName:r['Employee Name'],employeeCode:r['Employee Code'],skuGroup:r['SKU Group'],mrp:n(r.MRP),closing,caseSize:n(r['Case Size']),value:n(r['Closing Stock Value (Lakhs)']),opening,primary,available,movement,pct:available?movement/available*100:null};
+  const caseSize=n(r['Case Size']),mrpValue=n(r.MRP),unitValueLakhs=caseSize*mrpValue/100000;
+  return{timestamp:r.Timestamp,submissionId:r['Submission ID'],dbr:meta.name||d.name,dbrCode:d.code,employeeName:r['Employee Name'],employeeCode:r['Employee Code'],skuGroup:r['SKU Group'],mrp:mrpValue,closing,caseSize,value:n(r['Closing Stock Value (Lakhs)']),opening,openingValue:opening===null?null:opening*unitValueLakhs,primary,primaryValue:primary*unitValueLakhs,available,movement,movementValue:movement===null?null:movement*unitValueLakhs,pct:available?movement/available*100:null};
  });
  reportRows.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp)||a.dbr.localeCompare(b.dbr));
  render();
 }
 function render(){
  const body=$cs('csRows');
- body.innerHTML=reportRows.length?reportRows.map(r=>'<tr><td>'+esc(new Date(r.timestamp).toLocaleString('en-IN'))+'</td><td>'+esc(r.submissionId)+'</td><td>'+esc(r.dbr)+' ('+esc(r.dbrCode)+')</td><td>'+esc(r.employeeName)+'</td><td>'+esc(r.employeeCode)+'</td><td>'+esc(r.skuGroup)+'</td><td class="cs-num">'+fmt(r.mrp)+'</td><td class="cs-num">'+fmt(r.closing)+'</td><td class="cs-num">'+fmt(r.caseSize)+'</td><td class="cs-num">'+fmt(r.value)+'</td><td class="cs-num">'+(r.opening===null?'—':fmt(r.opening))+'</td><td class="cs-num">'+fmt(r.primary)+'</td><td class="cs-num">'+(r.movement===null?'—':fmt(r.movement))+'</td><td class="cs-num">'+(r.pct===null?'—':r.pct.toFixed(1)+'%')+'</td></tr>').join(''):'<tr><td colspan="14">No Google Sheet submissions match the selected filters.</td></tr>';
+ body.innerHTML=reportRows.length?reportRows.map(r=>'<tr><td>'+esc(new Date(r.timestamp).toLocaleString('en-IN'))+'</td><td>'+esc(r.dbr)+' ('+esc(r.dbrCode)+')</td><td>'+esc(r.employeeName)+'</td><td>'+esc(r.employeeCode)+'</td><td>'+esc(r.skuGroup)+'</td><td class="cs-num">'+fmt(r.mrp)+'</td><td class="cs-num">'+fmt(r.closing)+'</td><td class="cs-num">'+fmt(r.caseSize)+'</td><td class="cs-num">'+fmt(r.value)+'</td><td class="cs-num">'+(r.opening===null?'—':fmt(r.opening))+'</td><td class="cs-num">'+(r.openingValue===null?'—':fmt(r.openingValue))+'</td><td class="cs-num">'+fmt(r.primary)+'</td><td class="cs-num">'+fmt(r.primaryValue)+'</td><td class="cs-num">'+(r.movement===null?'—':fmt(r.movement))+'</td><td class="cs-num">'+(r.movementValue===null?'—':fmt(r.movementValue))+'</td><td class="cs-num">'+(r.pct===null?'—':r.pct.toFixed(1)+'%')+'</td></tr>').join(''):'<tr><td colspan="16">No Google Sheet submissions match the selected filters.</td></tr>';
  const valid=reportRows.filter(r=>r.opening!==null),sum=k=>valid.reduce((a,r)=>a+n(r[k]),0),primary=reportRows.reduce((a,r)=>a+r.primary,0),opening=sum('opening'),closing=valid.reduce((a,r)=>a+r.closing,0),available=valid.reduce((a,r)=>a+r.available,0),movement=valid.reduce((a,r)=>a+r.movement,0);
  $cs('csKOpening').textContent=fmt(opening);$cs('csKPrimary').textContent=fmt(primary);$cs('csKAvailable').textContent=fmt(available);$cs('csKClosing').textContent=fmt(closing);$cs('csKMovement').textContent=fmt(movement);$cs('csKMovementPct').textContent=available?(movement/available*100).toFixed(1)+'%':'—';
- $cs('csNotice').textContent=reportRows.length.toLocaleString('en-IN')+' weekly SKU/MRP records loaded from Google Sheet. '+valid.length.toLocaleString('en-IN')+' records have a previous weekly closing stock for Opening Stock calculation. Each Submission ID is retained separately.';
+ $cs('csNotice').textContent=reportRows.length.toLocaleString('en-IN')+' weekly SKU/MRP records loaded from Google Sheet. '+valid.length.toLocaleString('en-IN')+' records have a previous weekly closing stock for Opening Stock calculation. Weekly submissions remain separately recorded.';
 }
 async function reloadSourceAndBuild(){
  if(sourceLoading)return;
@@ -9987,14 +9988,14 @@ async function reloadSourceAndBuild(){
 async function loadSource(){
  if(sourceLoading||sourceLoaded)return;sourceLoading=true;
  $cs('csNotice').textContent='Connecting to Google Sheet Closing Stock data…';
- $cs('csRows').innerHTML='<tr><td colspan="14">Loading…</td></tr>';
+ $cs('csRows').innerHTML='<tr><td colspan="16">Loading…</td></tr>';
  try{
   const response=await fetch('/api/control-statement/source',{credentials:'same-origin',cache:'no-store'});
   const payload=await response.json();
   if(!response.ok||payload.success!==true)throw new Error(payload.error||payload.message||'Google Sheet data unavailable');
   sourceRows=Array.isArray(payload.data)?payload.data:[];sourceLoaded=true;
   buildMeta();buildReport();
- }catch(error){$cs('csNotice').textContent='Google Sheet connection failed: '+error.message;$cs('csRows').innerHTML='<tr><td colspan="14">'+esc(error.message)+'</td></tr>';}
+ }catch(error){$cs('csNotice').textContent='Google Sheet connection failed: '+error.message;$cs('csRows').innerHTML='<tr><td colspan="16">'+esc(error.message)+'</td></tr>';}
  finally{sourceLoading=false;}
 }
 async function exportReport(){
@@ -10003,7 +10004,7 @@ async function exportReport(){
   const auth=await fetch('/api/access-control/authorize-action',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'export',resourceKey:'tab.controlstatement'})});
   const permission=await auth.json();if(!auth.ok||!permission.allowed)return alert(permission.error||'Excel export is not permitted.');
  }catch(e){return alert('Unable to verify Excel export permission.');}
- const rows=reportRows.map(r=>({'Submission Date & Time':r.timestamp,'Submission ID':r.submissionId,DBR:r.dbr,'DBR Code':r.dbrCode,'Employee Name':r.employeeName,'Employee Code':r.employeeCode,'SKU Group':r.skuGroup,MRP:r.mrp,'Closing Stock CBB':r.closing,'Case Size':r.caseSize,'Closing Stock Value (Lakhs)':r.value,'Opening Stock':r.opening===null?'':r.opening,'Primary Sales (CBB)':r.primary,'Available Stock':r.available===null?'':r.available,'Stock Movement':r.movement===null?'':r.movement,'Movement %':r.pct===null?'':r.pct}));
+ const rows=reportRows.map(r=>({'Submission Date & Time':r.timestamp,DBR:r.dbr,'DBR Code':r.dbrCode,'Employee Name':r.employeeName,'Employee Code':r.employeeCode,'SKU Group':r.skuGroup,MRP:r.mrp,'Closing Stock CBB':r.closing,'Case Size':r.caseSize,'Closing Stock Value (Lakhs)':r.value,'Opening Stock':r.opening===null?'':r.opening,'Opening Stock Value (Lakhs)':r.openingValue===null?'':r.openingValue,'Primary Sales (CBB)':r.primary,'Primary Sales Value (Lakhs)':r.primaryValue,'Available Stock':r.available===null?'':r.available,'Stock Movement':r.movement===null?'':r.movement,'Stock Movement Value (Lakhs)':r.movementValue===null?'':r.movementValue,'Movement %':r.pct===null?'':r.pct}));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'CONTROL STATEMENT');
  XLSX.writeFile(wb,'UNIBIC_CONTROL_STATEMENT.xlsx');
 }
@@ -10013,7 +10014,7 @@ function init(){
   $cs('csLoad').addEventListener('click',reloadSourceAndBuild);
   ['csArea','csAnchor','csDistributor','csMonth','csYear','csFrom','csTo','csMrpFilter','csSkuGroupFilter'].forEach(id=>$cs(id).addEventListener('change',buildReport));
   $cs('csExport').addEventListener('click',exportReport);
-  $cs('csRows').innerHTML='<tr><td colspan="14">Waiting for GSV and Google Sheet data…</td></tr>';
+  $cs('csRows').innerHTML='<tr><td colspan="16">Waiting for GSV and Google Sheet data…</td></tr>';
  }
  if(Array.isArray(gsvRows)&&gsvRows.length){
   if(sourceLoaded){buildMeta();buildReport();}else loadSource();
