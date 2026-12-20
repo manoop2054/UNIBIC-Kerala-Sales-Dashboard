@@ -34,6 +34,27 @@ function mountControlStatementRoutes(app, { middleware, getPool, initializeDatab
       return next();
     } catch (_) { return res.status(503).json({ error: 'Unable to verify CONTROL STATEMENT permission.' }); }
   }
+  app.get('/api/control-statement/source', middleware, permission, async (req, res) => {
+    try {
+      const token = process.env.CLOSING_STOCK_API_TOKEN;
+      const webAppUrl = process.env.CLOSING_STOCK_WEB_APP_URL ||
+        'https://script.google.com/macros/s/AKfycbwpgN9IhpKlQN-QKq7OmwTF2VDGUJf66IsrRzy9nTIVn8X6x5IX0ESJ4Tk7nVXQtGT1/exec';
+      if (!token) return res.status(503).json({ success: false, error: 'Closing Stock API token is not configured on the dashboard server.' });
+      const upstream = await fetch(webAppUrl + '?token=' + encodeURIComponent(token), { method: 'GET', redirect: 'follow' });
+      const raw = await upstream.text();
+      let payload;
+      try { payload = JSON.parse(raw); }
+      catch (_) { throw new Error('Google Apps Script returned an unreadable response (HTTP ' + upstream.status + ').'); }
+      if (!upstream.ok || payload.success !== true || !Array.isArray(payload.data)) {
+        return res.status(502).json({ success: false, error: payload.message || 'Google Sheet read API did not return data.' });
+      }
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.json({ success: true, data: payload.data });
+    } catch (error) {
+      console.error('CONTROL STATEMENT Google Sheet read failed:', error.message);
+      return res.status(502).json({ success: false, error: error.message || 'Unable to read Google Sheet submissions.' });
+    }
+  });
   app.get('/api/control-statement/history', middleware, permission, async (req, res) => {
     try {
       const anchor = cleanText(req.query.anchor, 160);
