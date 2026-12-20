@@ -69,7 +69,7 @@ footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
     <div class="panel">
       <h2 class="section-title">Closing Stock by SKU Group</h2>
       <input id="skuSearch" class="search" placeholder="Search SKU Group..." autocomplete="off">
-      <div class="note" style="margin-bottom:10px">Enter Closing Stock in CBB for every SKU Group. Enter 0 when there is no stock. Use “Add another MRP” only when the same SKU Group has stock under more than one MRP.</div>
+      <div class="note" style="margin-bottom:10px">Enter CBB only for SKU Groups with stock. CBB 0 or blank will be ignored. Use “Add another MRP” only when the same SKU Group has stock under more than one MRP.</div>
       <div id="skuList" class="sku-list"><div class="status">SKU master is loading...</div></div>
     </div>
     <div class="actions"><button id="reviewBtn" class="primary" disabled>Review Submission</button></div>
@@ -244,35 +244,37 @@ function buildAllLines(){
     skuGroup:card.dataset.group,mrp:line.querySelector('.mrp').value,qty:line.querySelector('.qty').value
   })));
 }
+function activeRows(){return buildAllLines().filter(x=>x.qty.trim()!==''&&Number.isFinite(Number(x.qty))&&Number(x.qty)>0);}
 function validate(){
   const errors=[];
   if(!$('dbr').value)errors.push('Select a DBR.');
   if(!$('employeeName').value.trim())errors.push('Enter Employee Name.');
   if(!$('employeeCode').value.trim())errors.push('Enter Employee Code.');
   const cards=[...$('skuList').querySelectorAll('.sku-card')];
-  if(cards.length!==skuMaster.length)errors.push('Clear the SKU search to include all SKU Groups before review.');
+  let positiveLines=0;
   cards.forEach(card=>{
     const usedMrps=new Set();
     [...card.querySelectorAll('.line')].forEach((line,i)=>{
-      const mrp=line.querySelector('.mrp').value,qty=line.querySelector('.qty').value;
+      const mrp=line.querySelector('.mrp').value,qty=line.querySelector('.qty').value.trim();
+      if(qty===''||Number(qty)===0)return;
+      if(!Number.isFinite(Number(qty))||Number(qty)<0){errors.push(card.dataset.group+': enter a valid CBB quantity for line '+(i+1)+'.');return;}
+      positiveLines++;
       if(!mrp)errors.push(card.dataset.group+': select MRP for line '+(i+1)+'.');
       else if(usedMrps.has(mrp))errors.push(card.dataset.group+': MRP '+mrp+' is selected more than once.');
       else usedMrps.add(mrp);
-      if(qty.trim()==='')line.querySelector('.qty').value='0';
-      const finalQty=line.querySelector('.qty').value;
-      if(!Number.isFinite(Number(finalQty))||Number(finalQty)<0)errors.push(card.dataset.group+': enter a valid CBB quantity for line '+(i+1)+'.');
     });
   });
+  if(positiveLines===0)errors.push('Enter CBB greater than 0 for at least one SKU Group.');
   return errors;
 }
 function makeReview(){
   const code=$('dbr').value,dbr=dbrMaster.find(x=>x.code===code);
-  const rows=buildAllLines(),total=rows.reduce((s,x)=>s+Number(x.qty||0),0);
+  const rows=activeRows(),total=rows.reduce((s,x)=>s+Number(x.qty||0),0);
   $('reviewDetails').innerHTML=[
     ['DBR',dbr?dbr.code+' — '+dbr.name:code],
     ['Employee', $('employeeName').value.trim()],
     ['Employee Code',$('employeeCode').value.trim()],
-    ['SKU Groups',skuMaster.length],
+    ['SKU Groups',new Set(rows.map(x=>x.skuGroup)).size],
     ['MRP Lines',rows.length],
     ['Total Closing CBB',total.toLocaleString('en-IN',{maximumFractionDigits:2})]
   ].map(x=>'<div class="review-row"><span>'+escapeHtml(x[0])+'</span><strong>'+escapeHtml(x[1])+'</strong></div>').join('')+
@@ -300,7 +302,7 @@ $('submitBtn').addEventListener('click',async()=>{
     dbr:selected.code+' | '+selected.name,
     employeeName:$('employeeName').value.trim(),
     employeeCode:$('employeeCode').value.trim(),
-    items:buildAllLines().map(x=>({skuGroup:x.skuGroup,mrp:x.mrp,closingCbb:Number(x.qty)}))
+    items:activeRows().map(x=>({skuGroup:x.skuGroup,mrp:x.mrp,closingCbb:Number(x.qty)}))
   };
   try{
     const resp=await fetch('/api/closing-stock/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
