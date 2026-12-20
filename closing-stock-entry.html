@@ -71,7 +71,7 @@ footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
     </div>
     <div class="panel">
       <h2 class="section-title">Closing Stock by SKU Group</h2>
-      <input id="skuSearch" class="search" placeholder="Search SKU Group..." autocomplete="off">
+      <input id="skuSearch" class="search" placeholder="Search SKU Group or Description..." autocomplete="off">
       <div class="note" style="margin-bottom:10px">Enter CBB only for SKU Groups with stock. CBB 0 or blank will be ignored. Use “Add another MRP” only when the same SKU Group has stock under more than one MRP.</div>
       <div id="skuList" class="sku-list"><div class="status">SKU master is loading...</div></div>
     </div>
@@ -208,7 +208,7 @@ function renderSkuList(list){
   const batches=[];
   let activeBatch=null,shown=0;
   function makeCard(item,index){
-    const card=document.createElement('div');card.className='sku-card';card.dataset.group=item.group;
+    const card=document.createElement('div');card.className='sku-card';card.dataset.group=item.group;card.dataset.description=item.description||'';
     card.innerHTML='<div class="sku-head"><div><div class="sku-name">'+escapeHtml(item.group)+'</div>'+(item.description?'<div class="sku-description">'+escapeHtml(item.description)+'</div>':'')+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div>'+(item.mrps.length>1?'<button type="button" class="add-line">+ Add another MRP</button>':'');
     const lines=card.querySelector('.lines');addLine(item.group,item.mrps,lines);
     if(item.mrps.length>1)card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines,true));
@@ -241,7 +241,7 @@ function renderSkuList(list){
   host._applySkuSearch=function(query){
     const q=String(query||'').trim().toLowerCase();
     if(q){
-      const matches=list.map((item,index)=>({item,index})).filter(x=>x.item.group.toLowerCase().includes(q));
+      const matches=list.map((item,index)=>({item,index})).filter(x=>x.item.group.toLowerCase().includes(q)||(x.item.description||'').toLowerCase().includes(q));
       if(matches.length){
         const lastIndex=matches[matches.length-1].index;
         while(shown<=lastIndex&&shown<list.length)addNextBatch();
@@ -249,15 +249,15 @@ function renderSkuList(list){
     }
     const cards=[...host.querySelectorAll('.sku-card')];
     cards.forEach(card=>{
-      const match=!q||card.dataset.group.toLowerCase().includes(q);
+      const match=!q||card.dataset.group.toLowerCase().includes(q)||card.dataset.description.toLowerCase().includes(q);
       card.classList.toggle('hidden',!match);
       const batch=card.closest('details.sku-batch');
       if(batch&&q&&match)batch.open=true;
     });
     let noMatch=host.querySelector('#skuNoMatch');
-    if(q&&!list.some(item=>item.group.toLowerCase().includes(q))){
+    if(q&&!list.some(item=>item.group.toLowerCase().includes(q)||(item.description||'').toLowerCase().includes(q))){
       if(!noMatch){noMatch=document.createElement('div');noMatch.id='skuNoMatch';noMatch.className='status';host.insertBefore(noMatch,controls);}
-      noMatch.textContent='No SKU Group found for "'+query+'".';
+      noMatch.textContent='No matching SKU Group or Description found for "'+query+'".';
     }else if(noMatch)noMatch.remove();
   };
   addNextBatch();
