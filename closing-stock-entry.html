@@ -201,6 +201,28 @@ function renderSkuList(list){
     updateBatchControls();
   }
   $('addBatchBtn').addEventListener('click',addNextBatch);
+  host._applySkuSearch=function(query){
+    const q=String(query||'').trim().toLowerCase();
+    if(q){
+      const matches=list.map((item,index)=>({item,index})).filter(x=>x.item.group.toLowerCase().includes(q));
+      if(matches.length){
+        const lastIndex=matches[matches.length-1].index;
+        while(shown<=lastIndex&&shown<list.length)addNextBatch();
+      }
+    }
+    const cards=[...host.querySelectorAll('.sku-card')];
+    cards.forEach(card=>{
+      const match=!q||card.dataset.group.toLowerCase().includes(q);
+      card.classList.toggle('hidden',!match);
+      const batch=card.closest('details.sku-batch');
+      if(batch&&q&&match)batch.open=true;
+    });
+    let noMatch=host.querySelector('#skuNoMatch');
+    if(q&&!list.some(item=>item.group.toLowerCase().includes(q))){
+      if(!noMatch){noMatch=document.createElement('div');noMatch.id='skuNoMatch';noMatch.className='status';host.insertBefore(noMatch,controls);}
+      noMatch.textContent='No SKU Group found for "'+query+'".';
+    }else if(noMatch)noMatch.remove();
+  };
   addNextBatch();
 }
 function getLines(){
@@ -251,13 +273,7 @@ $('dbrSearch').addEventListener('input',()=>{
   renderDbrOptions(dbrMaster.filter(x=>(x.code+' '+x.name).toLowerCase().includes(q)));
 });
 $('skuSearch').addEventListener('input',()=>{
-  const q=$('skuSearch').value.toLowerCase().trim();
-  [...$('skuList').querySelectorAll('.sku-card')].forEach(card=>{
-    const match=card.dataset.group.toLowerCase().includes(q);
-    card.classList.toggle('hidden',!match);
-    const batch=card.closest('details.sku-batch');
-    if(batch&&q&&match)batch.open=true;
-  });
+  $('skuList')._applySkuSearch?.($('skuSearch').value);
 });
 $('reviewBtn').addEventListener('click',()=>{
   $('entryError').textContent='';
