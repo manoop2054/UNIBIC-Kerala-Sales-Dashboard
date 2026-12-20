@@ -9980,7 +9980,6 @@ function render(){
  $cs('csNotice').textContent=reportRows.length.toLocaleString('en-IN')+' weekly SKU/MRP records loaded from Google Sheet. '+valid.length.toLocaleString('en-IN')+' records have a previous weekly closing stock for Opening Stock calculation. Each Submission ID is retained separately.';
 }
 async function reloadSourceAndBuild(){
- if(!Array.isArray(gsvRows)||!gsvRows.length){$cs('csNotice').textContent='Waiting for GSV data before loading Control Statement submissions…';return;}
  if(sourceLoading)return;
  sourceLoaded=false;
  await loadSource();
@@ -10016,7 +10015,9 @@ function init(){
   $cs('csExport').addEventListener('click',exportReport);
   $cs('csRows').innerHTML='<tr><td colspan="14">Waiting for GSV and Google Sheet data…</td></tr>';
  }
- if(Array.isArray(gsvRows)&&gsvRows.length)loadSource();
+ if(Array.isArray(gsvRows)&&gsvRows.length){
+  if(sourceLoaded){buildMeta();buildReport();}else loadSource();
+ }else if(!sourceLoaded)loadSource();
 }
 // The dashboard's main data refresh calls csInit(); expose this hook explicitly.
 window.csInit=init;
