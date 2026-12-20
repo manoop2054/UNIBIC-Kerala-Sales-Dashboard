@@ -182,9 +182,9 @@ function renderSkuList(list){
   let activeBatch=null,shown=0;
   function makeCard(item,index){
     const card=document.createElement('div');card.className='sku-card';card.dataset.group=item.group;
-    card.innerHTML='<div class="sku-head"><div class="sku-name">'+escapeHtml(item.group)+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div><button type="button" class="add-line">+ Add another MRP</button>';
+    card.innerHTML='<div class="sku-head"><div class="sku-name">'+escapeHtml(item.group)+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div>'+(item.mrps.length>1?'<button type="button" class="add-line">+ Add another MRP</button>':'');
     const lines=card.querySelector('.lines');addLine(item.group,item.mrps,lines);
-    card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines,true));
+    if(item.mrps.length>1)card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines,true));
     return card;
   }
   function updateBatchControls(){
