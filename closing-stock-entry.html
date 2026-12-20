@@ -89,6 +89,7 @@ footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
       <h2 class="section-title success">Submission Successful</h2>
       <p id="doneMessage">Closing Stock data has been saved.</p>
       <p class="note">Keep the submission confirmation for your reference. Do not submit the same closing stock again unless a fresh submission is required.</p>
+      <div class="actions"><button id="homeBtn" class="primary" type="button">Home · New DBR Entry</button></div>
     </div>
   </section>
   <footer>UNIBIC Kerala · Closing Stock Entry</footer>
@@ -293,6 +294,7 @@ $('reviewBtn').addEventListener('click',()=>{
   makeReview();$('entryView').classList.add('hidden');$('reviewView').classList.remove('hidden');window.scrollTo(0,0);
 });
 $('backBtn').addEventListener('click',()=>{$('reviewView').classList.add('hidden');$('entryView').classList.remove('hidden');window.scrollTo(0,0);});
+$('homeBtn').addEventListener('click',()=>{window.location.reload();});
 $('submitBtn').addEventListener('click',async()=>{
   const btn=$('submitBtn');btn.disabled=true;$('submitStatus').textContent='Submitting securely to Google Sheet...';
   const selected=dbrMaster.find(x=>x.code===$('dbr').value);
