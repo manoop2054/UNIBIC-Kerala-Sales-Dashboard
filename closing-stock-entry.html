@@ -311,7 +311,7 @@ function makeReview(){
 }
 $('dbrCode').addEventListener('change',()=>{renderDbrOptions($('dbrCode').value);});
 $('dbr').addEventListener('change',()=>{renderDbrOptions($('dbr').value);});
-$('dbrSearch').addEventListener('input',()=>renderDbrSearchResults($('dbrSearch').value));
+$('dbrSearch').addEventListener('input',()=>{const selected=dbrMaster.find(x=>x.code===$('dbr').value);if(!selected||$('dbrSearch').value!==selected.code+' — '+selected.name){$('dbrCode').value='';$('dbr').value='';}renderDbrSearchResults($('dbrSearch').value);});
 $('dbrSearch').addEventListener('focus',()=>{if($('dbrSearch').value&&!$('dbr').value)renderDbrSearchResults($('dbrSearch').value);});
 document.addEventListener('click',event=>{if(!event.target.closest('.dbr-search-field'))$('dbrSearchResults').classList.add('hidden');});
 $('skuSearch').addEventListener('input',()=>{
