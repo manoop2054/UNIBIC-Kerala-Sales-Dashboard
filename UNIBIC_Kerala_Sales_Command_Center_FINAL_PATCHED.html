@@ -243,14 +243,14 @@ function norm(r){
   x.__pcs=num(field(r,['QuantityinPcs','Quantity in Pcs','Qty PCS','Quantity']));
   x.__disc=num(field(r,['INDV_discount','INDV Discount','Discount','INDV Amount']));x.__returnInvoice=String(field(r,['Return_Invoices','Return Invoice','Return Invoices'])||'').trim();
 
-  x.__dbrCode=String(field(r,['DBR_Code','DBR Code','DBR / Customer Code','Customer_Account','Customer Account','Customer_No','Customer No','CustomerNo','Sell_to_Customer_No','Sell-to Customer No.','Sell_to_Customer_No.','Billed_to_Code','Bill-to Customer No.','Ship_to_Code','Ship to Code','LocationCode','Location Code'])||'').trim();
+  x.__dbrCode=String(field(r,['DBR_Code','DBR Code','DBR / Customer Code','Customer_Account','Customer Account','Customer_No','Customer No','CustomerNo','Sell_to_Customer_No','Sell-to Customer No.','Sell_to_Customer_No.','Billed_to_Code','Bill-to Customer No.','Ship_to_Code','Ship to Code','LocationCode','Location Code','Location','Location_Code'])||'').trim();
   x.__skuGroup=String(field(r,['ItemAttribute.SKUGroup','SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
   x.__dbrName=String(field(r,['DBR_Name','DBR Name','Sell_to_Customer_Name'])||'').trim();
   x.__customer=String(field(r,['Customer_Name','Customer','Billed_to_Name','Ship_to_Name','Sell_to_Customer_Name'])||x.__dbrName).trim();
 
   x.__itemCode=String(field(r,['ItemId','Item ID','Item Code','ItemCode'])||'').trim();
    x.__skuGroup=String(field(r,['ItemAttribute.SKUGroup','SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
-  x.__skuGroup=String(field(r,['SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
+  x.__skuGroup=String(field(r,['ItemAttribute.SKUGroup','SKUGroup','SKU Group','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ'])||'').trim();
   x.__desc=String(field(r,['Description','Item Description'])||'').trim();
   x.__mrp=num(field(r,['MRP','MRP_Price','MRP Price','MRPPrice','Item MRP','Unit MRP']));
   x.__invoice=String(field(r,['Invoice_No','Invoice No','Invoice'])||'').trim();
