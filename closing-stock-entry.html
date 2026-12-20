@@ -283,8 +283,8 @@ function makeReview(){
 }
 $('dbrCodeSearch').addEventListener('input',renderDbrOptions);
 $('dbrNameSearch').addEventListener('input',renderDbrOptions);
-$('dbrCode').addEventListener('change',()=>{$('dbr').value=$('dbrCode').value;});
-$('dbr').addEventListener('change',()=>{$('dbrCode').value=$('dbr').value;});
+$('dbrCode').addEventListener('change',()=>{$('dbr').value=$('dbrCode').value;renderDbrOptions();});
+$('dbr').addEventListener('change',()=>{$('dbrCode').value=$('dbr').value;renderDbrOptions();});
 $('skuSearch').addEventListener('input',()=>{
   $('skuList')._applySkuSearch?.($('skuSearch').value);
 });
