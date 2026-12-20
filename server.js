@@ -109,7 +109,7 @@ const GSV_FIELDS = new Set([
   'Unit_Price','UNIT PRICE','Unit Price','UNIT_PRICE','UnitPrice',
   'Line_Discount_Percent','Line Discount Percent','LineDiscountPercent','Scheme_Discount',
   'Scheme Discount','Scheme_Discount_Percent','Scheme Discount Percent','Discount_Percent','Discount Percent',
-  'AssesableValue','AssessableValue','Assesable Value','LocationCode','Location Code','Location_Code',
+  'AssesableValue','AssessableValue','Assesable Value','LocationCode','Location Code','Location','Location_Code',
   'AnchorZoneName','Anchor Zone Name','ANCHOR ZONENAME','Anchor Zone','AnchorZone'
 ]);
 
