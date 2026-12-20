@@ -2630,7 +2630,7 @@ function renderSOH(){
     const mrp=String(x.MRP??'').trim().toLowerCase();
     const remainingRaw=x.REMAININGSHELFLIFE??x['Remaining Shelf Life'];
     const remainingText=String(remainingRaw??'').trim();
-    const remaining=Number(remainingText.replace(/[%,\\s]/g,''));
+    const remaining=Number(remainingText.replace(/[%,\s]/g,''));
     const shelfPass=!(shelfMode&&shelfPct)||(remainingText!==''&&Number.isFinite(remaining)&&(shelfMode==='above'?remaining>=Number(shelfPct):remaining<Number(shelfPct)));
     return (!fw||w===fw)&&(!fi||i.toLowerCase().includes(fi))&&(!fd||d.toLowerCase().includes(fd))&&(!fis||i.toLowerCase().includes(fis))&&(!fds||d.toLowerCase().includes(fds))&&(!fmrp||Number(x.MRP)===Number(fmrp))&&(!ftype||String(x.TYPE||x.Type||'').trim()===ftype)&&shelfPass;
   });
@@ -8320,7 +8320,7 @@ document.addEventListener('DOMContentLoaded',loadLiveData);</script><script>
         {key:'dbr',label:'DBR',get:r=>clean(getVal(r,['__dbrName','DBR_Name','DBR Name','Sell_to_Customer_Name'])) || clean(getVal(r,['__dbrCode','DBR_Code','DBR Code']))},
         {key:'customer',label:'Customer',get:r=>customer(r)}
       ];
-      const dims=dimensionDefs.filter(d=>new RegExp('\\b'+d.key.replace(' ','\\s+')+'\\b').test(n));
+      const dims=dimensionDefs.filter(d=>new RegExp('\\b'+d.key.replace(' ','\s+')+'\\b').test(n));
       const dimension=dims[0]||null;
       let candidates=rows;
       if(period)candidates=candidates.filter(r=>{const d=rowDate(r);return d&&d>=period.start&&d<period.end;});
@@ -8884,7 +8884,7 @@ document.addEventListener('DOMContentLoaded',loadLiveData);</script><script>
     addMessage(q,'user');
     input.value='';
     if(/^(hi|hello|hellow|helo|hey|hai|hiya|good morning|good afternoon|good evening|namaskaram|നമസ്കാരം|ഹായ്)[!.\s]*$/i.test(q)){addMessage('Hi! UNIBIC Dashboard data-ne kurichu chodikku. / നമസ്കാരം! Dashboard data സംബന്ധിച്ച ചോദ്യം ചോദിക്കൂ.','bot');return;}
-    if(/^(can i ask (you )?(one )?question|may i ask (you )?(a )?question|oru chodyam chodikkatte|oru question chodikkatte|oru chodyam chodikatte)[?.!\\s]*$/i.test(q.trim())){addMessage('തീർച്ചയായും, ചോദിക്കൂ.','bot');return;}
+    if(/^(can i ask (you )?(one )?question|may i ask (you )?(a )?question|oru chodyam chodikkatte|oru question chodikkatte|oru chodyam chodikatte)[?.!\s]*$/i.test(q.trim())){addMessage('തീർച്ചയായും, ചോദിക്കൂ.','bot');return;}
     if(!/\b(gsv|sales|sale|revenue|amount|value|cbb|cbo|discount|invoice|bill|customer|dbr|item|product|stock|soh|warehouse|cfa|shelf|expiry|region|area|anchor|target|achievement|q3|lep|leap|claim|excel|report|top|bottom|rank|ranking|count|how many|last month|this month|january|february|march|april|may|june|july|august|september|october|november|december|202[0-9])\b/i.test(normText(q))&&!/\b[A-Z]{2,}[A-Z0-9_-]*\d[A-Z0-9_-]*\b/i.test(q)&&!/(ഏരിയ|പ്രദേശം|സെയിൽ|വിൽപ്പന|സ്റ്റോക്ക്|ഇൻവോയ്സ്|ബിൽ|ഉപഭോക്ത|ഐറ്റം|എത്ര|ഡിസ്‌കൗണ്ട്|ലക്ഷ്യം|ethra|kaanikku|tharamo|parayu|sale|sales|stock|item|bill|cfa|cbb)/i.test(q)){addMessage('I could not identify a dashboard-data question. Please ask about Sales/GSV, Area, Region, Item, Customer, Invoice, or Live SOH. / ചോദ്യം വ്യക്തമായില്ല. Sales, Area, Region, Item, Customer, Invoice അല്ലെങ്കിൽ Live SOH സംബന്ധിച്ച് ചോദിക്കൂ.','bot');return;}
     let queryQuestion=q;
     if(pendingCustomerQuestion){
@@ -9412,7 +9412,7 @@ async function uploadChequeCount(file){
   }
   if(!found)throw Error('Could not detect a Customer Code column. Please include Customer Code and preferably No of Cheques or Cheque No.');
   const counts={},names={};let rowsRead=0;
-  const clean=v=>String(v??'').trim().toUpperCase().replace(/\\s+/g,'');
+  const clean=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,'');
   for(let ri=found.headerRow+1;ri<found.grid.length;ri++){
    const row=found.grid[ri]||[],c=clean(row[found.ci]);if(!c)continue;
    if(found.qi>=0){
@@ -9895,10 +9895,10 @@ const $cs=id=>document.getElementById(id);
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let sourceRows=[],reportRows=[],gsvMeta=new Map(),csReady=false;
 const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
-const norm=v=>String(v??'').trim().toLocaleLowerCase().replace(/\\s+/g,' ');
+const norm=v=>String(v??'').trim().toLocaleLowerCase().replace(/\s+/g,' ');
 const fmt=v=>n(v).toLocaleString('en-IN',{maximumFractionDigits:2});
 const esc=v=>typeof window.esc==='function'?window.esc(v):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dateKey=v=>{if(!v)return'';const s=String(v);if(/^\\d{4}-\\d{2}-\\d{2}/.test(s))return s.slice(0,10);const d=new Date(v);return Number.isNaN(d.getTime())?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dateKey=v=>{if(!v)return'';const s=String(v);if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const d=new Date(v);return Number.isNaN(d.getTime())?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 function parseDbr(value){const p=String(value??'').split('|');return{code:String(p[0]||'').trim(),name:p.length>1?p.slice(1).join('|').trim():String(value??'').trim()};}
 function gsvValue(row,key){return String(row?.[key]??'').trim();}
 function gsvDetails(code){
