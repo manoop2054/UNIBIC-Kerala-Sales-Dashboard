@@ -57,8 +57,8 @@ footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
     <div class="panel">
       <h2 class="section-title">DBR & Employee Details</h2>
       <div class="grid" style="margin-bottom:10px">
-        <div class="field"><label for="dbrCodeSearch">Search DBR Code</label><input id="dbrCodeSearch" class="search" placeholder="Type DBR code..." autocomplete="off"><label for="dbrCode">Select DBR Code *</label><select id="dbrCode" disabled><option value="">Loading DBR Codes...</option></select></div>
-        <div class="field"><label for="dbrNameSearch">Search DBR Name</label><input id="dbrNameSearch" class="search" placeholder="Type distributor name..." autocomplete="off"><label for="dbr">Select DBR Name *</label><select id="dbr" disabled><option value="">Loading DBR Names...</option></select></div>
+        <div class="field"><label for="dbrCode">Select DBR Code *</label><select id="dbrCode" disabled><option value="">Loading DBR Codes...</option></select></div>
+        <div class="field"><label for="dbr">Select DBR Name *</label><select id="dbr" disabled><option value="">Loading DBR Names...</option></select></div>
       </div>
       <div class="grid">
         <div class="field"><label for="employeeName">Employee Name *</label><input id="employeeName" maxlength="100" placeholder="Enter employee name"></div>
@@ -149,22 +149,15 @@ function loadMasters(){
     $('reviewBtn').disabled=false;
   }).catch(err=>{$('masterStatus').textContent=err.message;$('masterStatus').className='status error';$('reviewBtn').disabled=true;});
 }
-function renderDbrOptions(){
+function renderDbrOptions(selectedCode=''){
   const codeSelect=$('dbrCode'),nameSelect=$('dbr');
-  const codeCurrent=codeSelect.value||nameSelect.value,nameCurrent=nameSelect.value||codeSelect.value;
-  const codeQuery=$('dbrCodeSearch').value.trim().toLowerCase();
-  const nameQuery=$('dbrNameSearch').value.trim().toLowerCase();
-  const codeList=dbrMaster.filter(x=>x.code.toLowerCase().includes(codeQuery));
-  const nameList=dbrMaster.filter(x=>x.name.toLowerCase().includes(nameQuery));
-  function fill(select,list,current,placeholder){
-    const selected=dbrMaster.find(x=>x.code===current);
-    if(selected&&!list.some(x=>x.code===selected.code))list=[selected,...list];
-    select.innerHTML='<option value="">'+placeholder+'</option>'+list.map(x=>'<option value="'+escapeAttr(x.code)+'">'+escapeHtml(select===codeSelect?x.code:x.name)+'</option>').join('');
-    select.disabled=false;
-    select.value=current&&list.some(x=>x.code===current)?current:'';
-  }
-  fill(codeSelect,codeList,codeCurrent,'Select DBR Code');
-  fill(nameSelect,nameList,nameCurrent,'Select DBR Name');
+  const current=selectedCode||codeSelect.value||nameSelect.value||'';
+  codeSelect.innerHTML='<option value="">Select DBR Code</option>'+dbrMaster.map(x=>'<option value="'+escapeAttr(x.code)+'">'+escapeHtml(x.code)+'</option>').join('');
+  nameSelect.innerHTML='<option value="">Select DBR Name</option>'+dbrMaster.map(x=>'<option value="'+escapeAttr(x.code)+'">'+escapeHtml(x.name)+'</option>').join('');
+  codeSelect.disabled=false;
+  nameSelect.disabled=false;
+  codeSelect.value=current;
+  nameSelect.value=current;
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escapeAttr(v){return escapeHtml(v);}
@@ -281,10 +274,8 @@ function makeReview(){
   '<div style="margin-top:12px;font-size:13px;font-weight:800;color:#173b5e">SKU Group / MRP / Closing CBB</div>'+
   rows.map(x=>'<div class="review-row"><span>'+escapeHtml(x.skuGroup+' · MRP '+x.mrp)+'</span><strong>'+escapeHtml(x.qty)+'</strong></div>').join('');
 }
-$('dbrCodeSearch').addEventListener('input',renderDbrOptions);
-$('dbrNameSearch').addEventListener('input',renderDbrOptions);
-$('dbrCode').addEventListener('change',()=>{$('dbr').value=$('dbrCode').value;renderDbrOptions();});
-$('dbr').addEventListener('change',()=>{$('dbrCode').value=$('dbr').value;renderDbrOptions();});
+$('dbrCode').addEventListener('change',()=>{renderDbrOptions($('dbrCode').value);});
+$('dbr').addEventListener('change',()=>{renderDbrOptions($('dbr').value);});
 $('skuSearch').addEventListener('input',()=>{
   $('skuList')._applySkuSearch?.($('skuSearch').value);
 });
