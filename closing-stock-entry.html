@@ -56,8 +56,10 @@ footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
   <section id="entryView">
     <div class="panel">
       <h2 class="section-title">DBR & Employee Details</h2>
-      <div class="field" style="margin-bottom:10px"><label for="dbrSearch">Search DBR Code / Name</label><input id="dbrSearch" class="search" placeholder="Type DBR code or distributor name" autocomplete="off"></div>
-      <div class="field" style="margin-bottom:10px"><label for="dbr">Select DBR *</label><select id="dbr" disabled><option value="">Loading DBR Master...</option></select></div>
+      <div class="grid" style="margin-bottom:10px">
+        <div class="field"><label for="dbrCodeSearch">Search DBR Code</label><input id="dbrCodeSearch" class="search" placeholder="Type DBR code..." autocomplete="off"><label for="dbrCode">Select DBR Code *</label><select id="dbrCode" disabled><option value="">Loading DBR Codes...</option></select></div>
+        <div class="field"><label for="dbrNameSearch">Search DBR Name</label><input id="dbrNameSearch" class="search" placeholder="Type distributor name..." autocomplete="off"><label for="dbr">Select DBR Name *</label><select id="dbr" disabled><option value="">Loading DBR Names...</option></select></div>
+      </div>
       <div class="grid">
         <div class="field"><label for="employeeName">Employee Name *</label><input id="employeeName" maxlength="100" placeholder="Enter employee name"></div>
         <div class="field"><label for="employeeCode">Employee Code *</label><input id="employeeCode" maxlength="40" placeholder="Enter employee code"></div>
@@ -140,18 +142,29 @@ function loadMasters(){
     dbrMaster=dbrRows.slice(dh.row+1).map(row=>({code:String(row[dh.indexes[0]]??'').trim(),name:String(row[dh.indexes[1]]??'').trim()}))
       .filter(x=>x.code&&x.name&&!seen.has(x.code)&&(seen.add(x.code),true));
     if(!skuMaster.length||!dbrMaster.length)throw new Error('The workbook masters are empty or could not be read.');
-    renderDbrOptions(dbrMaster);
+    renderDbrOptions();
     renderSkuList(skuMaster);
     $('masterStatus').textContent=skuMaster.length+' SKU Groups · '+dbrMaster.length+' DBRs loaded from the master workbook.';
     $('masterStatus').className='status';
     $('reviewBtn').disabled=false;
   }).catch(err=>{$('masterStatus').textContent=err.message;$('masterStatus').className='status error';$('reviewBtn').disabled=true;});
 }
-function renderDbrOptions(list){
-  const select=$('dbr'),current=select.value;
-  select.innerHTML='<option value="">Select DBR</option>'+list.map(x=>'<option value="'+escapeAttr(x.code)+'">'+escapeHtml(x.code+' — '+x.name)+'</option>').join('');
-  select.disabled=false;
-  if(current)select.value=current;
+function renderDbrOptions(){
+  const codeSelect=$('dbrCode'),nameSelect=$('dbr');
+  const codeCurrent=codeSelect.value||nameSelect.value,nameCurrent=nameSelect.value||codeSelect.value;
+  const codeQuery=$('dbrCodeSearch').value.trim().toLowerCase();
+  const nameQuery=$('dbrNameSearch').value.trim().toLowerCase();
+  const codeList=dbrMaster.filter(x=>x.code.toLowerCase().includes(codeQuery));
+  const nameList=dbrMaster.filter(x=>x.name.toLowerCase().includes(nameQuery));
+  function fill(select,list,current,placeholder){
+    const selected=dbrMaster.find(x=>x.code===current);
+    if(selected&&!list.some(x=>x.code===selected.code))list=[selected,...list];
+    select.innerHTML='<option value="">'+placeholder+'</option>'+list.map(x=>'<option value="'+escapeAttr(x.code)+'">'+escapeHtml(select===codeSelect?x.code:x.name)+'</option>').join('');
+    select.disabled=false;
+    select.value=current&&list.some(x=>x.code===current)?current:'';
+  }
+  fill(codeSelect,codeList,codeCurrent,'Select DBR Code');
+  fill(nameSelect,nameList,nameCurrent,'Select DBR Name');
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escapeAttr(v){return escapeHtml(v);}
@@ -268,10 +281,10 @@ function makeReview(){
   '<div style="margin-top:12px;font-size:13px;font-weight:800;color:#173b5e">SKU Group / MRP / Closing CBB</div>'+
   rows.map(x=>'<div class="review-row"><span>'+escapeHtml(x.skuGroup+' · MRP '+x.mrp)+'</span><strong>'+escapeHtml(x.qty)+'</strong></div>').join('');
 }
-$('dbrSearch').addEventListener('input',()=>{
-  const q=$('dbrSearch').value.toLowerCase().trim();
-  renderDbrOptions(dbrMaster.filter(x=>(x.code+' '+x.name).toLowerCase().includes(q)));
-});
+$('dbrCodeSearch').addEventListener('input',renderDbrOptions);
+$('dbrNameSearch').addEventListener('input',renderDbrOptions);
+$('dbrCode').addEventListener('change',()=>{$('dbr').value=$('dbrCode').value;});
+$('dbr').addEventListener('change',()=>{$('dbrCode').value=$('dbr').value;});
 $('skuSearch').addEventListener('input',()=>{
   $('skuList')._applySkuSearch?.($('skuSearch').value);
 });
