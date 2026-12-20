@@ -24,6 +24,7 @@ input,select{width:100%;min-height:43px;border:1px solid #cbd5e1;border-radius:9
 input:focus,select:focus{outline:2px solid #93c5fd;border-color:#2563eb}
 select:disabled{background:#f3f6f9;color:#8793a1}
 .status{font-size:12px;color:#52667b;margin-top:8px}
+.dbr-search-field{position:relative;margin:0 0 12px}.dbr-search-results{position:absolute;z-index:20;top:100%;left:0;right:0;max-height:230px;overflow-y:auto;background:#fff;border:1px solid #cbd5e1;border-radius:9px;box-shadow:0 8px 20px #102b4e20}.dbr-search-results button{display:block;width:100%;text-align:left;background:#fff;color:#173b5e;border-radius:0;border-bottom:1px solid #edf1f5;padding:11px 12px;font-size:13px}.dbr-search-results button:last-child{border-bottom:0}.dbr-search-results button:active{background:#e8f2fb}.dbr-search-results .dbr-result-code{font-weight:800}.dbr-search-results .dbr-result-name{color:#60758a;font-size:12px;margin-top:3px}
 .status.error{color:#b42318}
 .search{margin-bottom:10px}
 .sku-list{display:grid;gap:9px}.sku-batch{border:1px solid #d9e4ef;border-radius:10px;padding:9px;margin-bottom:9px;background:#f7fafe}.sku-batch summary{font-size:13px;font-weight:800;color:#174c75;cursor:pointer;padding:4px 2px}.sku-batch .sku-list{margin-top:9px}.batch-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.batch-count{font-size:12px;color:#60758a}.add-batch{background:#1265a1;color:#fff;padding:10px 14px}
@@ -61,6 +62,7 @@ footer{text-align:center;color:#8492a3;font-size:11px;padding:10px}
         <div class="field"><label for="dbrCode">Select DBR Code *</label><select id="dbrCode" disabled><option value="">Loading DBR Codes...</option></select></div>
         <div class="field"><label for="dbr">Select DBR Name *</label><select id="dbr" disabled><option value="">Loading DBR Names...</option></select></div>
       </div>
+      <div class="field dbr-search-field"><label for="dbrSearch">Search DBR Code or Name</label><input id="dbrSearch" type="search" placeholder="Type DBR code or name..." autocomplete="off" disabled><div id="dbrSearchResults" class="dbr-search-results hidden" role="listbox" aria-label="Matching DBRs"></div><div class="status">Search and tap a DBR to automatically fill the DBR Code and DBR Name above.</div></div>
       <div class="grid">
         <div class="field"><label for="employeeName">Employee Name *</label><input id="employeeName" maxlength="100" placeholder="Enter employee name"></div>
         <div class="field"><label for="employeeCode">Employee Code *</label><input id="employeeCode" maxlength="40" placeholder="Enter employee code"></div>
@@ -151,6 +153,7 @@ function loadMasters(){
       .filter(x=>x.code&&x.name&&!seen.has(x.code)&&(seen.add(x.code),true));
     if(!skuMaster.length||!dbrMaster.length)throw new Error('The workbook masters are empty or could not be read.');
     renderDbrOptions();
+    $('dbrSearch').disabled=false;
     renderSkuList(skuMaster);
     $('masterStatus').textContent=skuMaster.length+' SKU Groups · '+dbrMaster.length+' DBRs loaded from the master workbook.';
     $('masterStatus').className='status';
@@ -166,9 +169,26 @@ function renderDbrOptions(selectedCode=''){
   nameSelect.disabled=false;
   codeSelect.value=current;
   nameSelect.value=current;
+  const selected=dbrMaster.find(x=>x.code===current);
+  if(selected&&$('dbrSearch'))$('dbrSearch').value=selected.code+' — '+selected.name;
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escapeAttr(v){return escapeHtml(v);}
+function renderDbrSearchResults(query){
+  const host=$('dbrSearchResults'),q=String(query||'').trim().toLowerCase();
+  if(!q){host.innerHTML='';host.classList.add('hidden');return;}
+  const matches=dbrMaster.filter(x=>x.code.toLowerCase().includes(q)||x.name.toLowerCase().includes(q)).slice(0,40);
+  if(!matches.length){host.innerHTML='<div class="status" style="padding:10px 12px">No matching DBR found.</div>';host.classList.remove('hidden');return;}
+  host.innerHTML=matches.map(x=>'<button type="button" class="dbr-result" role="option" data-code="'+escapeAttr(x.code)+'"><div class="dbr-result-code">'+escapeHtml(x.code)+'</div><div class="dbr-result-name">'+escapeHtml(x.name)+'</div></button>').join('');
+  host.classList.remove('hidden');
+  host.querySelectorAll('.dbr-result').forEach(btn=>btn.addEventListener('click',()=>{
+    const code=btn.dataset.code;
+    renderDbrOptions(code);
+    host.innerHTML='';
+    host.classList.add('hidden');
+  }));
+}
+
 function mrpOptions(options){return '<option value="">Select MRP</option>'+options.map(x=>'<option value="'+escapeAttr(x)+'">'+escapeHtml(x)+'</option>').join('');}
 function addLine(group,options,host,removable=false){
   const id='line'+(++lineCounter),line=document.createElement('div');line.className='line';line.dataset.group=group;
@@ -291,6 +311,9 @@ function makeReview(){
 }
 $('dbrCode').addEventListener('change',()=>{renderDbrOptions($('dbrCode').value);});
 $('dbr').addEventListener('change',()=>{renderDbrOptions($('dbr').value);});
+$('dbrSearch').addEventListener('input',()=>{const selected=dbrMaster.find(x=>x.code===$('dbr').value);if(!selected||$('dbrSearch').value!==selected.code+' — '+selected.name){$('dbrCode').value='';$('dbr').value='';}renderDbrSearchResults($('dbrSearch').value);});
+$('dbrSearch').addEventListener('focus',()=>{if($('dbrSearch').value&&!$('dbr').value)renderDbrSearchResults($('dbrSearch').value);});
+document.addEventListener('click',event=>{if(!event.target.closest('.dbr-search-field'))$('dbrSearchResults').classList.add('hidden');});
 $('skuSearch').addEventListener('input',()=>{
   $('skuList')._applySkuSearch?.($('skuSearch').value);
 });
