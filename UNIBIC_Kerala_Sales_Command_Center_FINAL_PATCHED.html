@@ -9893,7 +9893,7 @@ document.addEventListener('click', function(event){
 'use strict';
 const $cs=id=>document.getElementById(id);
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-let sourceRows=[],reportRows=[],gsvMeta=new Map(),csReady=false;
+let sourceRows=[],reportRows=[],gsvMeta=new Map(),csReady=false,sourceLoading=false,sourceLoaded=false;
 const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
 const norm=v=>String(v??'').trim().toLocaleLowerCase().replace(/\s+/g,' ');
 const fmt=v=>n(v).toLocaleString('en-IN',{maximumFractionDigits:2});
@@ -9980,15 +9980,17 @@ function render(){
  $cs('csNotice').textContent=reportRows.length.toLocaleString('en-IN')+' weekly SKU/MRP records loaded from Google Sheet. '+valid.length.toLocaleString('en-IN')+' records have a previous weekly closing stock for Opening Stock calculation. Each Submission ID is retained separately.';
 }
 async function loadSource(){
+ if(sourceLoading||sourceLoaded)return;sourceLoading=true;
  $cs('csNotice').textContent='Connecting to Google Sheet Closing Stock data…';
  $cs('csRows').innerHTML='<tr><td colspan="14">Loading…</td></tr>';
  try{
   const response=await fetch('/api/control-statement/source',{credentials:'same-origin',cache:'no-store'});
   const payload=await response.json();
   if(!response.ok||payload.success!==true)throw new Error(payload.error||payload.message||'Google Sheet data unavailable');
-  sourceRows=Array.isArray(payload.data)?payload.data:[];
+  sourceRows=Array.isArray(payload.data)?payload.data:[];sourceLoaded=true;
   buildMeta();buildReport();
  }catch(error){$cs('csNotice').textContent='Google Sheet connection failed: '+error.message;$cs('csRows').innerHTML='<tr><td colspan="14">'+esc(error.message)+'</td></tr>';}
+ finally{sourceLoading=false;}
 }
 async function exportReport(){
  if(!reportRows.length)return alert('No Control Statement rows available to export.');
@@ -10001,12 +10003,14 @@ async function exportReport(){
  XLSX.writeFile(wb,'UNIBIC_CONTROL_STATEMENT.xlsx');
 }
 function init(){
- if(csReady)return;csReady=true;setupDates();
- $cs('csLoad').addEventListener('click',buildReport);
- ['csArea','csAnchor','csDistributor','csMonth','csYear','csFrom','csTo','csMrpFilter','csSkuGroupFilter'].forEach(id=>$cs(id).addEventListener('change',buildReport));
- $cs('csExport').addEventListener('click',exportReport);
- $cs('csRows').innerHTML='<tr><td colspan="14">Waiting for GSV and Google Sheet data…</td></tr>';
- loadSource();
+ if(!csReady){
+  csReady=true;setupDates();
+  $cs('csLoad').addEventListener('click',buildReport);
+  ['csArea','csAnchor','csDistributor','csMonth','csYear','csFrom','csTo','csMrpFilter','csSkuGroupFilter'].forEach(id=>$cs(id).addEventListener('change',buildReport));
+  $cs('csExport').addEventListener('click',exportReport);
+  $cs('csRows').innerHTML='<tr><td colspan="14">Waiting for GSV and Google Sheet data…</td></tr>';
+ }
+ if(Array.isArray(gsvRows)&&gsvRows.length)loadSource();
 }
 window.addEventListener('gsv-data-ready',init);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
