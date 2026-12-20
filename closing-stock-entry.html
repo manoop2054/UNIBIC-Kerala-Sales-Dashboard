@@ -30,6 +30,7 @@ select:disabled{background:#f3f6f9;color:#8793a1}
 .sku-card{border:1px solid #e1e8f0;border-radius:11px;padding:10px;background:#fbfcfe}
 .sku-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
 .sku-name{font-size:13px;font-weight:800;line-height:1.3;color:#173b5e;overflow-wrap:anywhere}
+.sku-description{font-size:10.5px;line-height:1.25;color:#73849a;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .sku-index{font-size:11px;color:#77869a;white-space:nowrap}
 .line{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,.72fr) 66px;gap:8px;margin-top:7px;align-items:end}.remove-line{min-height:39px;padding:8px 7px;background:#fff0ef;color:#b42318;border:1px solid #ffd2ce;border-radius:8px;font-size:11px}.remove-placeholder{height:39px}
 .line .field label{font-size:11px}
@@ -131,14 +132,20 @@ function loadMasters(){
     const dh=findHeader(dbrRows,[['shiptocode','dbrcode','customercode'],['invoicingname','dbrname','customername']]);
     if(!sh)throw new Error('Could not identify SKU Group and MRP columns in Sheet 1.');
     if(!dh)throw new Error('Could not identify Ship_to_Code and Invoicing_Name columns in Sheet 2.');
+    const descriptionIndex=(skuRows[sh.row]||[]).findIndex(cell=>{
+      const h=norm(cell);
+      return ['description','itemdescription','skudescription','productdescription','itemname'].includes(h);
+    });
     const map=new Map();
     skuRows.slice(sh.row+1).forEach(row=>{
       const group=String(row[sh.indexes[0]]??'').trim(),mrp=String(row[sh.indexes[1]]??'').trim();
       if(!group||!mrp)return;
-      if(!map.has(group))map.set(group,new Set());
-      map.get(group).add(mrp);
+      if(!map.has(group))map.set(group,{mrps:new Set(),description:''});
+      const entry=map.get(group);
+      entry.mrps.add(mrp);
+      if(!entry.description&&descriptionIndex>=0)entry.description=String(row[descriptionIndex]??'').trim();
     });
-    skuMaster=[...map.entries()].map(([group,mrps])=>({group,mrps:[...mrps].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}));
+    skuMaster=[...map.entries()].map(([group,entry])=>({group,description:entry.description,mrps:[...entry.mrps].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}));
     const seen=new Set();
     dbrMaster=dbrRows.slice(dh.row+1).map(row=>({code:String(row[dh.indexes[0]]??'').trim(),name:String(row[dh.indexes[1]]??'').trim()}))
       .filter(x=>x.code&&x.name&&!seen.has(x.code)&&(seen.add(x.code),true));
@@ -182,7 +189,7 @@ function renderSkuList(list){
   let activeBatch=null,shown=0;
   function makeCard(item,index){
     const card=document.createElement('div');card.className='sku-card';card.dataset.group=item.group;
-    card.innerHTML='<div class="sku-head"><div class="sku-name">'+escapeHtml(item.group)+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div>'+(item.mrps.length>1?'<button type="button" class="add-line">+ Add another MRP</button>':'');
+    card.innerHTML='<div class="sku-head"><div><div class="sku-name">'+escapeHtml(item.group)+'</div>'+(item.description?'<div class="sku-description">'+escapeHtml(item.description)+'</div>':'')+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div>'+(item.mrps.length>1?'<button type="button" class="add-line">+ Add another MRP</button>':'');
     const lines=card.querySelector('.lines');addLine(item.group,item.mrps,lines);
     if(item.mrps.length>1)card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines,true));
     return card;
