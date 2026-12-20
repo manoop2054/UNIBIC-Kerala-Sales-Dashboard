@@ -9955,14 +9955,29 @@ function primaryFor(record,from,to){
  },0);
 }
 function previousClosing(record){
- const d=parseDbr(record.DBR),group=norm(record['SKU Group']),mrp=n(record.MRP),time=new Date(record.Timestamp).getTime(),id=String(record['Submission ID']??'');
- let previous=null,previousTime=-Infinity;
- for(const row of sourceRows){
-  if(String(row['Submission ID']??'')===id||norm(parseDbr(row.DBR).code)!==norm(d.code)||norm(row['SKU Group'])!==group||n(row.MRP)!==mrp)continue;
+ // Monthly opening stock = the complete latest DBR submission from the immediately preceding calendar month.
+ const d=parseDbr(record.DBR),group=norm(record['SKU Group']),mrp=n(record.MRP),recordDate=new Date(record.Timestamp);
+ if(!Number.isFinite(recordDate.getTime()))return null;
+ const monthStart=new Date(recordDate.getFullYear(),recordDate.getMonth(),1).getTime();
+ const previousMonthStart=new Date(recordDate.getFullYear(),recordDate.getMonth()-1,1).getTime();
+ const sameDbr=row=>norm(parseDbr(row.DBR).code)===norm(d.code);
+ const priorMonthRows=sourceRows.filter(row=>{
   const t=new Date(row.Timestamp).getTime();
-  if(Number.isFinite(t)&&t<time&&t>previousTime){previous=row;previousTime=t;}
+  return sameDbr(row)&&Number.isFinite(t)&&t>=previousMonthStart&&t<monthStart;
+ });
+ if(!priorMonthRows.length)return null;
+ // Identify the DBR's latest submission in that month first, then take SKU/MRP values only from that submission.
+ let latestTime=-Infinity,latestId='',latestTimestamp='';
+ for(const row of priorMonthRows){
+  const t=new Date(row.Timestamp).getTime();
+  if(t>latestTime){latestTime=t;latestId=String(row['Submission ID']??'');latestTimestamp=String(row.Timestamp??'');}
  }
- return previous? n(previous['Closing Stock CBB']):null;
+ const latestSubmissionRows=priorMonthRows.filter(row=>{
+  if(latestId)return String(row['Submission ID']??'')===latestId;
+  return String(row.Timestamp??'')===latestTimestamp;
+ });
+ const match=latestSubmissionRows.find(row=>norm(row['SKU Group'])===group&&Math.abs(n(row.MRP)-mrp)<0.001);
+ return match?n(match['Closing Stock CBB']):null;
 }
 function buildReport(){
  const from=$cs('csFrom').value,to=$cs('csTo').value;
