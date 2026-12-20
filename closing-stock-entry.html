@@ -26,7 +26,7 @@ select:disabled{background:#f3f6f9;color:#8793a1}
 .status{font-size:12px;color:#52667b;margin-top:8px}
 .status.error{color:#b42318}
 .search{margin-bottom:10px}
-.sku-list{display:grid;gap:9px}
+.sku-list{display:grid;gap:9px}.sku-batch{border:1px solid #d9e4ef;border-radius:10px;padding:9px;margin-bottom:9px;background:#f7fafe}.sku-batch summary{font-size:13px;font-weight:800;color:#174c75;cursor:pointer;padding:4px 2px}.sku-batch .sku-list{margin-top:9px}.batch-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.batch-count{font-size:12px;color:#60758a}.add-batch{background:#1265a1;color:#fff;padding:10px 14px}
 .sku-card{border:1px solid #e1e8f0;border-radius:11px;padding:10px;background:#fbfcfe}
 .sku-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
 .sku-name{font-size:13px;font-weight:800;line-height:1.3;color:#173b5e;overflow-wrap:anywhere}
@@ -164,14 +164,43 @@ function addLine(group,options,host){
 function renderSkuList(list){
   skuVisible=list;
   const host=$('skuList');host.innerHTML='';
-  list.forEach((item,index)=>{
+  const controls=document.createElement('div');controls.className='batch-actions';
+  controls.innerHTML='<span class="batch-count" id="batchCount"></span><button type="button" class="add-batch" id="addBatchBtn">+ Add 10 SKU Groups</button>';
+  host.appendChild(controls);
+  const batches=[];
+  let activeBatch=null,shown=0;
+  function makeCard(item,index){
     const card=document.createElement('div');card.className='sku-card';card.dataset.group=item.group;
     card.innerHTML='<div class="sku-head"><div class="sku-name">'+escapeHtml(item.group)+'</div><div class="sku-index">'+(index+1)+' / '+list.length+'</div></div><div class="lines"></div><button type="button" class="add-line">+ Add another MRP</button>';
     const lines=card.querySelector('.lines');addLine(item.group,item.mrps,lines);
     card.querySelector('.add-line').addEventListener('click',()=>addLine(item.group,item.mrps,lines));
-    host.appendChild(card);
-  });
-  if(!list.length)host.innerHTML='<div class="status">No matching SKU Group.</div>';
+    return card;
+  }
+  function updateBatchControls(){
+    $('batchCount').textContent=Math.min(shown,list.length)+' of '+list.length+' SKU Groups displayed';
+    $('addBatchBtn').disabled=shown>=list.length;
+    $('addBatchBtn').textContent=shown>=list.length?'All SKU Groups Added':' + Add 10 SKU Groups';
+  }
+  function addNextBatch(){
+    if(shown>=list.length)return;
+    if(activeBatch){
+      const details=document.createElement('details');details.className='sku-batch';
+      const first=shown-batches[batches.length-1].count+1;
+      details.innerHTML='<summary>SKU Groups '+first+'–'+shown+' · '+batches[batches.length-1].count+' Groups (tap to view / edit)</summary>';
+      details.appendChild(activeBatch);
+      host.insertBefore(details,controls);
+      batches[batches.length-1].details=details;
+    }
+    const batch=document.createElement('div');batch.className='sku-list';
+    const batchItems=list.slice(shown,shown+10);
+    batchItems.forEach((item,i)=>batch.appendChild(makeCard(item,shown+i)));
+    activeBatch=batch;host.insertBefore(batch,controls);
+    batches.push({count:batchItems.length,details:null});
+    shown+=batchItems.length;
+    updateBatchControls();
+  }
+  $('addBatchBtn').addEventListener('click',addNextBatch);
+  addNextBatch();
 }
 function getLines(){
   return [...$('skuList').querySelectorAll('.sku-card')].flatMap(card=>[...card.querySelectorAll('.line')].map(line=>({
@@ -223,7 +252,10 @@ $('dbrSearch').addEventListener('input',()=>{
 $('skuSearch').addEventListener('input',()=>{
   const q=$('skuSearch').value.toLowerCase().trim();
   [...$('skuList').querySelectorAll('.sku-card')].forEach(card=>{
-    card.classList.toggle('hidden',!card.dataset.group.toLowerCase().includes(q));
+    const match=card.dataset.group.toLowerCase().includes(q);
+    card.classList.toggle('hidden',!match);
+    const batch=card.closest('details.sku-batch');
+    if(batch&&q&&match)batch.open=true;
   });
 });
 $('reviewBtn').addEventListener('click',()=>{
