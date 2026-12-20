@@ -9979,6 +9979,12 @@ function render(){
  $cs('csKOpening').textContent=fmt(opening);$cs('csKPrimary').textContent=fmt(primary);$cs('csKAvailable').textContent=fmt(available);$cs('csKClosing').textContent=fmt(closing);$cs('csKMovement').textContent=fmt(movement);$cs('csKMovementPct').textContent=available?(movement/available*100).toFixed(1)+'%':'—';
  $cs('csNotice').textContent=reportRows.length.toLocaleString('en-IN')+' weekly SKU/MRP records loaded from Google Sheet. '+valid.length.toLocaleString('en-IN')+' records have a previous weekly closing stock for Opening Stock calculation. Each Submission ID is retained separately.';
 }
+async function reloadSourceAndBuild(){
+ if(!Array.isArray(gsvRows)||!gsvRows.length){$cs('csNotice').textContent='Waiting for GSV data before loading Control Statement submissions…';return;}
+ if(sourceLoading)return;
+ sourceLoaded=false;
+ await loadSource();
+}
 async function loadSource(){
  if(sourceLoading||sourceLoaded)return;sourceLoading=true;
  $cs('csNotice').textContent='Connecting to Google Sheet Closing Stock data…';
@@ -10005,7 +10011,7 @@ async function exportReport(){
 function init(){
  if(!csReady){
   csReady=true;setupDates();
-  $cs('csLoad').addEventListener('click',buildReport);
+  $cs('csLoad').addEventListener('click',reloadSourceAndBuild);
   ['csArea','csAnchor','csDistributor','csMonth','csYear','csFrom','csTo','csMrpFilter','csSkuGroupFilter'].forEach(id=>$cs(id).addEventListener('change',buildReport));
   $cs('csExport').addEventListener('click',exportReport);
   $cs('csRows').innerHTML='<tr><td colspan="14">Waiting for GSV and Google Sheet data…</td></tr>';
