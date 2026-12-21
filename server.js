@@ -122,7 +122,7 @@ app.get('/closing-stock-entry', (req, res) => res.sendFile(path.join(__dirname, 
 app.post('/api/closing-stock/submit', async (req, res) => {
   try {
     const token = process.env.CLOSING_STOCK_API_TOKEN;
-    const webAppUrl = 'https://script.google.com/macros/s/AKfycbwpgN9IhpKlQN-QKq7OmwTF2VDGUJf66IsrRzy9nTIVn8X6x5IX0ESJ4Tk7nVXQtGT1/exec';
+    const webAppUrl = 'https://script.google.com/macros/s/AKfycbyFCrIU-ar8VMvmO1gQTLfO0ascFQi76c2B3LnWaiNJTCkCvxaEMvTZK9hx23sNt5Ov/exec';
     if (!token) return res.status(503).json({ success: false, message: 'Closing Stock API is not configured on the server.' });
 
     const body = req.body || {};
@@ -469,7 +469,7 @@ async function getPrimarySalesGsvRows() {
 async function syncPrimarySalesFromGitHub() {
   const token = process.env.CLOSING_STOCK_API_TOKEN;
   const webAppUrl = process.env.CLOSING_STOCK_WEB_APP_URL ||
-    'https://script.google.com/macros/s/AKfycbwpgN9IhpKlQN-QKq7OmwTF2VDGUJf66IsrRzy9nTIVn8X6x5IX0ESJ4Tk7nVXQtGT1/exec';
+    'https://script.google.com/macros/s/AKfycbyFCrIU-ar8VMvmO1gQTLfO0ascFQi76c2B3LnWaiNJTCkCvxaEMvTZK9hx23sNt5Ov/exec';
   if (!token) throw new Error('CLOSING_STOCK_API_TOKEN is not configured.');
   
   const [gsvRows, sheetResponse] = await Promise.all([
