@@ -408,12 +408,12 @@ function queuePrimarySalesSync() {
 }
 
 function primarySalesNumber(value) {
-  const n = Number(String(value == null ? '' : value).replace(/[₹,\\s]/g, ''));
+  const n = Number(String(value == null ? '' : value).replace(/[₹,\s]/g, ''));
   return Number.isFinite(n) ? n : NaN;
 }
 
 function primarySalesKey(value) {
-  return String(value == null ? '' : value).trim().toUpperCase().replace(/\\s+/g, '');
+  return String(value == null ? '' : value).trim().toUpperCase().replace(/\s+/g, '');
 }
 
 function primarySalesDbrKey(value) {
@@ -426,16 +426,16 @@ function primarySalesDateKey(value) {
     return new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86400000).toISOString().slice(0, 10);
   }
   const raw = String(value == null ? '' : value).trim();
-  let match = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+  let match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (match) return match[1] + '-' + match[2] + '-' + match[3];
-  match = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+  match = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
   if (match) return match[3] + '-' + match[2].padStart(2, '0') + '-' + match[1].padStart(2, '0');
   const parsed = new Date(raw);
   return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
 }
 
 function primarySalesMonthBounds(month) {
-  const match = String(month).match(/^(\\d{4})-(\\d{2})$/);
+  const match = String(month).match(/^(\d{4})-(\d{2})$/);
   if (!match) return null;
   const year = Number(match[1]), monthNumber = Number(match[2]);
   if (monthNumber < 1 || monthNumber > 12) return null;
