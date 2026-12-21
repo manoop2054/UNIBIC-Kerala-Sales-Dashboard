@@ -444,19 +444,22 @@ function primarySalesMonthBounds(month) {
 }
 
 async function getPrimarySalesGsvRows() {
-  const cachePath = path.join(CACHE_DIR, 'gsv-primary-sales-github.json');
-  const refreshMs = Math.max(60 * 1000, Number(process.env.PRIMARY_SALES_GSV_REFRESH_MS || 5 * 60 * 1000));
-  let fresh = false;
+  // Join the dashboard GSV cache build first, avoiding two simultaneous 147 MB workbook parses.
+  const cachePath = await getCache('gsv-compact.json', buildGsvCache);
+  const sourceMarkerPath = cachePath + '.source';
+  let source = '';
   try {
-    const stat = await fs.promises.stat(cachePath);
-    fresh = stat.isFile() && Date.now() - stat.mtimeMs < refreshMs;
+    const marker = JSON.parse(await fs.promises.readFile(sourceMarkerPath, 'utf8'));
+    source = marker.source || '';
   } catch (_) {}
-  if (!fresh) {
-    const cacheKey = 'gsv-primary-sales-github.json';
-    if (!inFlight.has(cacheKey)) {
-      inFlight.set(cacheKey, buildGsvCacheFromGitHub(cachePath, 'gsv-primary-sales-source.xlsx').finally(() => inFlight.delete(cacheKey)));
-    }
-    await inFlight.get(cacheKey);
+  // Primary Sales must use the GitHub release, never Neon. If the shared cache
+  // was populated from Neon, replace it from GitHub after the cache build completes.
+  if (source !== 'github') {
+    await buildGsvCacheFromGitHub(cachePath, 'gsv-primary-sales-source.xlsx');
+    await fs.promises.writeFile(sourceMarkerPath, JSON.stringify({
+      source: 'github', refreshId: null, updatedAt: new Date().toISOString()
+    }), 'utf8');
+    await fs.promises.rm(cachePath + '.gz', { force: true }).catch(() => {});
   }
   const parsed = JSON.parse(await fs.promises.readFile(cachePath, 'utf8'));
   if (!parsed || !Array.isArray(parsed.data)) throw new Error('GitHub GSV Primary Sales cache is invalid.');
@@ -492,16 +495,21 @@ async function syncPrimarySalesFromGitHub() {
   if (!invoiceRows.length) throw new Error('No Sales Invoice transactions found in the GitHub GSV workbook; no Primary Sales values were changed.');
 
   const salesTotals = new Map();
+  const invoiceDbrMonths = new Set();
   let matchedInvoiceRows = 0;
   for (const row of invoiceRows) {
     const dateKey = primarySalesDateKey(row.PostingDate);
+    const monthBounds = dateKey ? primarySalesMonthBounds(dateKey.slice(0, 7)) : null;
+    if (!monthBounds || dateKey < monthBounds.start || dateKey > monthBounds.end) continue;
     const dbr = primarySalesDbrKey(row.DBR_Code || row.LocationCode || row.Location);
     const sku = primarySalesKey(row.SKUGroup);
     const mrp = primarySalesNumber(row.MRP_Price);
     const quantity = primarySalesNumber(row.QuantityinCBO);
     if (!dateKey || !dbr || !sku || !Number.isFinite(mrp) || !Number.isFinite(quantity)) continue;
-    const key = dateKey.slice(0, 7) + '|' + dbr + '|' + sku + '|' + mrp.toFixed(2);
+    const month = dateKey.slice(0, 7);
+    const key = month + '|' + dbr + '|' + sku + '|' + mrp.toFixed(2);
     salesTotals.set(key, (salesTotals.get(key) || 0) + quantity);
+    invoiceDbrMonths.add(month + '|' + dbr);
     matchedInvoiceRows++;
   }
   if (!matchedInvoiceRows) throw new Error('Sales Invoice rows are missing valid Posting Date / DBR / SKU Group / MRP / CBB fields.');
@@ -526,7 +534,11 @@ async function syncPrimarySalesFromGitHub() {
   let updatedSubmissions = 0, updatedRows = 0, failedSubmissions = 0;
   const failures = [];
   for (const submission of submissions.values()) {
-    const bounds = primarySalesMonthBounds(submission.month);
+    if (!invoiceDbrMonths.has(submission.month + '|' + submission.dbr)) {
+      failedSubmissions++;
+      failures.push({ submissionId: submission.submissionId, message: 'No Sales Invoice rows matched this DBR and month; existing Primary Sales values were left unchanged.' });
+      continue;
+    }
     const items = Array.from(submission.items.entries()).map(([itemKey, item]) => {
       const key = submission.month + '|' + submission.dbr + '|' + itemKey;
       const total = salesTotals.get(key) || 0;
