@@ -94,7 +94,7 @@ async function githubReleaseAssetTimes() {
 
 // UPDATED: Added all Excel header variations (QuantityinCBD, Discounts, AssesableValue, LocationCode etc.)
 const GSV_FIELDS = new Set([
-  'PostingDate','Posting Date','Date','Invoice Date','GSV IN LAKH','GSV','GSV Amount',
+  'PostingDate','Posting Date','Date','Invoice Date','Transaction_Type','Transaction Type','TransactionType','Document_Type','Document Type','GSV IN LAKH','GSV','GSV Amount',
   'AmountToCustomer','Amount To Customer','Amount','QuantityinCBO','QuantityinCBD','Quantity in CBO','CBB','CBO','QuantityinBox',
   'QuantityinPcs','Quantity in Pcs','Qty PCS','Quantity','INDV_discount','INDV Discount','Discount',
   'INDV Amount','Return_Invoices','Return Invoice','Return Invoices','DBR_Code','DBR Code',
@@ -161,7 +161,8 @@ app.post('/api/closing-stock/submit', async (req, res) => {
     if (!upstream.ok || result.success !== true) {
       return res.status(502).json({ success: false, message: result.message || 'Google Sheet submission failed.' });
     }
-    return res.json({ success: true, rowsSaved: result.rowsSaved || 0, message: result.message || 'Closing Stock submitted successfully.' });
+    queuePrimarySalesSync();
+    return res.json({ success: true, rowsSaved: result.rowsSaved || 0, primarySalesSync: 'queued', message: result.message || 'Closing Stock submitted successfully.' });
   } catch (error) {
     console.error('Closing Stock submission failed:', error.message);
     return res.status(502).json({ success: false, message: error.message || 'Closing Stock submission failed.' });
@@ -268,7 +269,8 @@ function normalizeRow(r) {
     Invoice_No: getVal(['Invoice_No','Invoice No','Invoice']),
     ItemId: getVal(['ItemId','Item ID','ItemCode','Item Code']),
     SKUGroup: getVal(['ItemAttribute.SKUGroup','SKU Group','SKUGroup','SKU GROUP','SKU_Group','SKU Group Name','SKUGroupName','Product Group','Item Group','CJ']),
-    DBR_Code: getVal(['DBR_Code','DBR Code','DBR / Customer Code','Customer_Account','Customer Account','Customer_No','Customer No','CustomerNo','Sell_to_Customer_No','Sell-to Customer No.','Sell_to_Customer_No.','Billed_to_Code','Bill-to Customer No.','Ship_to_Code','Ship to Code','LocationCode','Location Code']),
+    DBR_Code: getVal(['DBR_Code','DBR Code','DBR / Customer Code','Customer_Account','Customer Account','Customer_No','Customer No','CustomerNo','Sell_to_Customer_No','Sell-to Customer No.','Sell_to_Customer_No.','Billed_to_Code','Bill-to Customer No.','Ship_to_Code','Ship to Code','Location','LocationCode','Location Code']),
+    Transaction_Type: getVal(['Transaction_Type','Transaction Type','TransactionType','Document_Type','Document Type']),
     QuantityinCBO: getVal(['QuantityinCBD','QuantityinCBO','Quantity in CBO','CBO','CBB','QuantityinBox']) || 0,
     Description: getVal(['Description','Item Description']),
     MRP_Price: getVal(['MRP_Price','MRP Price','MRP']) || 0,
@@ -386,6 +388,180 @@ async function buildGsvCacheFromGitHub(cachePath) {
     await fs.promises.rm(temp, { force: true }).catch(() => {});
     throw error;
   }
+}
+
+
+// Monthly Primary Sales sync: GitHub Latest Release -> Google Sheet.
+// Only Sales Invoice transactions are included. Returns and Credit Notes are excluded.
+let primarySalesSyncQueue = Promise.resolve();
+
+function queuePrimarySalesSync() {
+  primarySalesSyncQueue = primarySalesSyncQueue.then(async () => {
+    const result = await syncPrimarySalesFromGitHub();
+    console.info('PRIMARY SALES MONTHLY SYNC COMPLETE', JSON.stringify(result));
+    return result;
+  }).catch(error => {
+    console.error('PRIMARY SALES MONTHLY SYNC FAILED; Closing Stock submission remains saved:', error.message);
+    return { success: false, error: error.message };
+  });
+  return primarySalesSyncQueue;
+}
+
+function primarySalesNumber(value) {
+  const n = Number(String(value == null ? '' : value).replace(/[₹,\\s]/g, ''));
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function primarySalesKey(value) {
+  return String(value == null ? '' : value).trim().toUpperCase().replace(/\\s+/g, '');
+}
+
+function primarySalesDbrKey(value) {
+  return primarySalesKey(String(value == null ? '' : value).split('|')[0]);
+}
+
+function primarySalesDateKey(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  if (typeof value === 'number' && Number.isFinite(value) && value > 20000 && value < 80000) {
+    return new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86400000).toISOString().slice(0, 10);
+  }
+  const raw = String(value == null ? '' : value).trim();
+  let match = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+  if (match) return match[1] + '-' + match[2] + '-' + match[3];
+  match = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+  if (match) return match[3] + '-' + match[2].padStart(2, '0') + '-' + match[1].padStart(2, '0');
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+}
+
+function primarySalesMonthBounds(month) {
+  const match = String(month).match(/^(\\d{4})-(\\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]), monthNumber = Number(match[2]);
+  if (monthNumber < 1 || monthNumber > 12) return null;
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+  return { start: match[1] + '-' + match[2] + '-01', end: lastDay };
+}
+
+async function getPrimarySalesGsvRows() {
+  const cachePath = path.join(CACHE_DIR, 'gsv-primary-sales-github.json');
+  const refreshMs = Math.max(60 * 1000, Number(process.env.PRIMARY_SALES_GSV_REFRESH_MS || 5 * 60 * 1000));
+  let fresh = false;
+  try {
+    const stat = await fs.promises.stat(cachePath);
+    fresh = stat.isFile() && Date.now() - stat.mtimeMs < refreshMs;
+  } catch (_) {}
+  if (!fresh) {
+    const cacheKey = 'gsv-primary-sales-github.json';
+    if (!inFlight.has(cacheKey)) {
+      inFlight.set(cacheKey, buildGsvCacheFromGitHub(cachePath).finally(() => inFlight.delete(cacheKey)));
+    }
+    await inFlight.get(cacheKey);
+  }
+  const parsed = JSON.parse(await fs.promises.readFile(cachePath, 'utf8'));
+  if (!parsed || !Array.isArray(parsed.data)) throw new Error('GitHub GSV Primary Sales cache is invalid.');
+  return parsed.data;
+}
+
+async function syncPrimarySalesFromGitHub() {
+  const token = process.env.CLOSING_STOCK_API_TOKEN;
+  const webAppUrl = process.env.CLOSING_STOCK_WEB_APP_URL ||
+    'https://script.google.com/macros/s/AKfycbwpgN9IhpKlQN-QKq7OmwTF2VDGUJf66IsrRzy9nTIVn8X6x5IX0ESJ4Tk7nVXQtGT1/exec';
+  if (!token) throw new Error('CLOSING_STOCK_API_TOKEN is not configured.');
+  
+  const [gsvRows, sheetResponse] = await Promise.all([
+    getPrimarySalesGsvRows(),
+    fetch(webAppUrl + '?token=' + encodeURIComponent(token), { method: 'GET', redirect: 'follow' })
+  ]);
+  const sheetRaw = await sheetResponse.text();
+  let sheetPayload;
+  try { sheetPayload = JSON.parse(sheetRaw); }
+  catch (_) { throw new Error('Google Sheet GET API returned an unreadable response.'); }
+  if (!sheetResponse.ok || sheetPayload.success !== true || !Array.isArray(sheetPayload.data)) {
+    throw new Error(sheetPayload.message || 'Unable to read Closing Stock submissions from Google Sheet.');
+  }
+  const sheetRows = sheetPayload.data;
+  if (!sheetRows.length) return { success: true, submissions: 0, updatedRows: 0, message: 'No Closing Stock submissions found.' };
+
+  const transactionValuesPresent = gsvRows.some(row => String(row.Transaction_Type || '').trim());
+  if (!transactionValuesPresent) throw new Error('GSV cache does not contain Transaction_Type; no Primary Sales values were changed.');
+
+  const invoiceRows = gsvRows.filter(row =>
+    String(row.Transaction_Type || '').trim().toUpperCase().replace(/[^A-Z]/g, '') === 'SALESINVOICE'
+  );
+  if (!invoiceRows.length) throw new Error('No Sales Invoice transactions found in the GitHub GSV workbook; no Primary Sales values were changed.');
+
+  const salesTotals = new Map();
+  let matchedInvoiceRows = 0;
+  for (const row of invoiceRows) {
+    const dateKey = primarySalesDateKey(row.PostingDate);
+    const dbr = primarySalesDbrKey(row.DBR_Code || row.LocationCode || row.Location);
+    const sku = primarySalesKey(row.SKUGroup);
+    const mrp = primarySalesNumber(row.MRP_Price);
+    const quantity = primarySalesNumber(row.QuantityinCBO);
+    if (!dateKey || !dbr || !sku || !Number.isFinite(mrp) || !Number.isFinite(quantity)) continue;
+    const key = dateKey.slice(0, 7) + '|' + dbr + '|' + sku + '|' + mrp.toFixed(2);
+    salesTotals.set(key, (salesTotals.get(key) || 0) + quantity);
+    matchedInvoiceRows++;
+  }
+  if (!matchedInvoiceRows) throw new Error('Sales Invoice rows are missing valid Posting Date / DBR / SKU Group / MRP / CBB fields.');
+
+  const submissions = new Map();
+  for (const row of sheetRows) {
+    const submissionId = String(row['Submission ID'] || '').trim();
+    if (!submissionId) continue;
+    const timestamp = primarySalesDateKey(row.Timestamp);
+    const month = timestamp ? timestamp.slice(0, 7) : '';
+    const dbr = primarySalesDbrKey(row.DBR);
+    const sku = primarySalesKey(row['SKU Group']);
+    const mrp = primarySalesNumber(row.MRP);
+    if (!month || !primarySalesMonthBounds(month) || !dbr || !sku || !Number.isFinite(mrp)) continue;
+    if (!submissions.has(submissionId)) submissions.set(submissionId, { submissionId, month, dbr, items: new Map() });
+    const submission = submissions.get(submissionId);
+    if (submission.month !== month || submission.dbr !== dbr) throw new Error('Inconsistent month or DBR found in submission ' + submissionId + '.');
+    const itemKey = sku + '|' + mrp.toFixed(2);
+    submission.items.set(itemKey, { skuGroup: String(row['SKU Group']).trim(), mrp, primarySalesCbb: 0 });
+  }
+
+  let updatedSubmissions = 0, updatedRows = 0, failedSubmissions = 0;
+  const failures = [];
+  for (const submission of submissions.values()) {
+    const bounds = primarySalesMonthBounds(submission.month);
+    const items = Array.from(submission.items.entries()).map(([itemKey, item]) => {
+      const key = submission.month + '|' + submission.dbr + '|' + itemKey;
+      const total = salesTotals.get(key) || 0;
+      return { ...item, primarySalesCbb: Math.max(0, Math.round(total * 1000) / 1000) };
+    });
+    const upstream = await fetch(webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, mode: 'PRIMARY_SALES_UPDATE', submissionId: submission.submissionId, items }),
+      redirect: 'follow'
+    });
+    const raw = await upstream.text();
+    let result;
+    try { result = JSON.parse(raw); }
+    catch (_) { throw new Error('Primary Sales update API returned an unreadable response for ' + submission.submissionId + '.'); }
+    if (!upstream.ok || result.success !== true) {
+      failedSubmissions++;
+      failures.push({ submissionId: submission.submissionId, message: result.message || 'Google Sheet update failed.' });
+      continue;
+    }
+    updatedSubmissions++;
+    updatedRows += Number(result.updatedRows || 0);
+  }
+  return {
+    success: failedSubmissions === 0,
+    source: 'GitHub Latest Release',
+    transactionType: 'Sales Invoice only',
+    dateBasis: 'Full calendar month',
+    submissions: submissions.size,
+    updatedSubmissions,
+    updatedRows,
+    failedSubmissions,
+    matchedInvoiceRows,
+    failures: failures.slice(0, 10)
+  };
 }
 
 async function isNeonDatasetCurrent(kind, activeVersion) {
