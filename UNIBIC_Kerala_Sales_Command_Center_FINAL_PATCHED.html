@@ -9948,12 +9948,13 @@ function getFilteredSource(){
 function primaryFor(record,from,to){
  const d=parseDbr(record.DBR),key=v=>String(v??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),dbrKey=key(d.code),groupKey=key(record['SKU Group']),mrp=n(record.MRP);
  if(!dbrKey||!groupKey||!mrp)return 0;
- return (gsvRows||[]).reduce((sum,r)=>{
+ const total=(gsvRows||[]).reduce((sum,r)=>{
   const day=dateKey(r.__date),rowDbr=key(r.__dbrCode),rowGroup=key(r.__skuGroup),rowMrp=n(r.__mrp);
   if(rowDbr!==dbrKey||rowGroup!==groupKey||Math.abs(rowMrp-mrp)>0.001)return sum;
   if(!day||(from&&day<from)||(to&&day>to))return sum;
   return sum+n(r.__cbb);
  },0);
+ return Math.max(0,total);
 }
 function previousClosing(record){
  // Monthly opening stock = the complete latest DBR submission from the immediately preceding calendar month.
