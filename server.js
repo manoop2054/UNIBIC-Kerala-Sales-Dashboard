@@ -392,7 +392,7 @@ async function buildGsvCacheFromGitHub(cachePath, sourceFileName = 'gsv-source.x
 
 
 // Monthly Primary Sales sync: GitHub Latest Release -> Google Sheet.
-// Only Sales Invoice transactions are included. Returns and Credit Notes are excluded.
+// Sales Order quantities are included and Sales Return quantities are deducted.
 let primarySalesSyncQueue = Promise.resolve();
 
 function queuePrimarySalesSync() {
@@ -489,15 +489,16 @@ async function syncPrimarySalesFromGitHub() {
   const transactionValuesPresent = gsvRows.some(row => String(row.Transaction_Type || '').trim());
   if (!transactionValuesPresent) throw new Error('GSV cache does not contain Transaction_Type; no Primary Sales values were changed.');
 
-  const invoiceRows = gsvRows.filter(row =>
-    String(row.Transaction_Type || '').trim().toUpperCase().replace(/[^A-Z]/g, '') === 'SALESINVOICE'
-  );
-  if (!invoiceRows.length) throw new Error('No Sales Invoice transactions found in the GitHub GSV workbook; no Primary Sales values were changed.');
+  const primarySalesRows = gsvRows.filter(row => {
+    const type = String(row.Transaction_Type || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+    return type === 'SALESORDER' || type === 'SALESRETURN';
+  });
+  if (!primarySalesRows.length) throw new Error('No Sales Order or Sales Return transactions found in the GitHub GSV workbook; no Primary Sales values were changed.');
 
   const salesTotals = new Map();
-  const invoiceDbrMonths = new Set();
-  let matchedInvoiceRows = 0;
-  for (const row of invoiceRows) {
+  const salesDbrMonths = new Set();
+  let matchedSalesRows = 0;
+  for (const row of primarySalesRows) {
     const dateKey = primarySalesDateKey(row.PostingDate);
     const monthBounds = dateKey ? primarySalesMonthBounds(dateKey.slice(0, 7)) : null;
     if (!monthBounds || dateKey < monthBounds.start || dateKey > monthBounds.end) continue;
@@ -507,12 +508,14 @@ async function syncPrimarySalesFromGitHub() {
     const quantity = primarySalesNumber(row.QuantityinCBO);
     if (!dateKey || !dbr || !sku || !Number.isFinite(mrp) || !Number.isFinite(quantity)) continue;
     const month = dateKey.slice(0, 7);
+    const type = String(row.Transaction_Type || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+    const signedQuantity = type === 'SALESRETURN' ? -Math.abs(quantity) : Math.abs(quantity);
     const key = month + '|' + dbr + '|' + sku + '|' + mrp.toFixed(2);
-    salesTotals.set(key, (salesTotals.get(key) || 0) + quantity);
-    invoiceDbrMonths.add(month + '|' + dbr);
-    matchedInvoiceRows++;
+    salesTotals.set(key, (salesTotals.get(key) || 0) + signedQuantity);
+    salesDbrMonths.add(month + '|' + dbr);
+    matchedSalesRows++;
   }
-  if (!matchedInvoiceRows) throw new Error('Sales Invoice rows are missing valid Posting Date / DBR / SKU Group / MRP / CBB fields.');
+  if (!matchedSalesRows) throw new Error('Sales Order / Sales Return rows are missing valid Posting Date / DBR / SKU Group / MRP / CBB fields.');
 
   const submissions = new Map();
   for (const row of sheetRows) {
@@ -534,15 +537,15 @@ async function syncPrimarySalesFromGitHub() {
   let updatedSubmissions = 0, updatedRows = 0, failedSubmissions = 0;
   const failures = [];
   for (const submission of submissions.values()) {
-    if (!invoiceDbrMonths.has(submission.month + '|' + submission.dbr)) {
+    if (!salesDbrMonths.has(submission.month + '|' + submission.dbr)) {
       failedSubmissions++;
-      failures.push({ submissionId: submission.submissionId, message: 'No Sales Invoice rows matched this DBR and month; existing Primary Sales values were left unchanged.' });
+      failures.push({ submissionId: submission.submissionId, message: 'No Sales Order / Sales Return rows matched this DBR and month; existing Primary Sales values were left unchanged.' });
       continue;
     }
     const items = Array.from(submission.items.entries()).map(([itemKey, item]) => {
       const key = submission.month + '|' + submission.dbr + '|' + itemKey;
       const total = salesTotals.get(key) || 0;
-      return { ...item, primarySalesCbb: Math.max(0, Math.round(total * 1000) / 1000) };
+      return { ...item, primarySalesCbb: Math.round(total * 1000) / 1000 };
     });
     const upstream = await fetch(webAppUrl, {
       method: 'POST',
@@ -565,13 +568,13 @@ async function syncPrimarySalesFromGitHub() {
   return {
     success: failedSubmissions === 0,
     source: 'GitHub Latest Release',
-    transactionType: 'Sales Invoice only',
+    transactionType: 'Sales Order less Sales Return',
     dateBasis: 'Full calendar month',
     submissions: submissions.size,
     updatedSubmissions,
     updatedRows,
     failedSubmissions,
-    matchedInvoiceRows,
+    matchedSalesRows,
     failures: failures.slice(0, 10)
   };
 }
