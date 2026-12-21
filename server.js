@@ -290,13 +290,13 @@ function normalizeRow(r) {
   };
 }
 
-async function buildGsvCacheFromGitHub(cachePath) {
+async function buildGsvCacheFromGitHub(cachePath, sourceFileName = 'gsv-source.xlsx') {
   const buildStarted = performance.now();
   let downloadMs = 0, normalizeMs = 0, writeWaitMs = 0;
   gsvStatus.stage = 'downloading workbook'; gsvStatus.rows = 0; gsvStatus.startedAt = new Date().toISOString(); gsvStatus.updatedAt = gsvStatus.startedAt; gsvStatus.error = null;
   console.log('GSV status: downloading source workbook');
   await fs.promises.mkdir(CACHE_DIR, { recursive: true });
-  const source = path.join(CACHE_DIR, 'gsv-source.xlsx');
+  const source = path.join(CACHE_DIR, sourceFileName);
   const temp = cachePath + '.tmp';
   const downloadStarted = performance.now();
   await downloadToFile(await githubReleaseAssetUrl("KL.LIVE.GSV.LINK-MANOOB.xlsx"), source);
@@ -454,7 +454,7 @@ async function getPrimarySalesGsvRows() {
   if (!fresh) {
     const cacheKey = 'gsv-primary-sales-github.json';
     if (!inFlight.has(cacheKey)) {
-      inFlight.set(cacheKey, buildGsvCacheFromGitHub(cachePath).finally(() => inFlight.delete(cacheKey)));
+      inFlight.set(cacheKey, buildGsvCacheFromGitHub(cachePath, 'gsv-primary-sales-source.xlsx').finally(() => inFlight.delete(cacheKey)));
     }
     await inFlight.get(cacheKey);
   }
@@ -962,4 +962,6 @@ app.listen(PORT, () => {
       .then(() => console.log('SOH cache warmed and compressed'))
       .catch(error => console.error('Background cache warm-up failed:', error.message));
   }, 1000);
+  // Refresh existing Google Sheet submissions once after each server start.
+  setTimeout(() => queuePrimarySalesSync(), 15000);
 });
