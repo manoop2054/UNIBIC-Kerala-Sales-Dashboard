@@ -4976,9 +4976,9 @@ function mbqRecalcContributionRows(sheet,includeAllRows=false){
     const indent=numeric(row[indIx]);
     const contribution=totalIndent>0&&indent!==null?indent/totalIndent:null;
     row[rankIx]=rank;
-    row[catIx]=rank<=25?'A':rank<=31?'B':'C';
-    if(conIx>=0)row[conIx]=contribution;
     if(contribution!==null)cumulative+=contribution;
+    row[catIx]=cumulative<=0.85?'A':cumulative<=0.95?'B':'C';
+    if(conIx>=0)row[conIx]=contribution;
     if(cumIx>=0)row[cumIx]=contribution===null?null:cumulative;
   });
   return rows.concat(other);
