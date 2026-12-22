@@ -4969,10 +4969,15 @@ function mbqRecalcContributionRows(sheet,includeAllRows=false){
     if(bv===null)return -1;
     return bv-av;
   });
+  const totalIndent=rows.reduce((sum,row)=>sum+(numeric(row[indIx])??0),0);
   let cumulative=0;
   rows.forEach((row,i)=>{
-    const rank=i+1;row[rankIx]=rank;row[catIx]=rank<=25?'A':rank<=31?'B':'C';
-    const contribution=conIx>=0?numeric(row[conIx]):null;
+    const rank=i+1;
+    const indent=numeric(row[indIx]);
+    const contribution=totalIndent>0&&indent!==null?indent/totalIndent:null;
+    row[rankIx]=rank;
+    row[catIx]=rank<=25?'A':rank<=31?'B':'C';
+    if(conIx>=0)row[conIx]=contribution;
     if(contribution!==null)cumulative+=contribution;
     if(cumIx>=0)row[cumIx]=contribution===null?null:cumulative;
   });
