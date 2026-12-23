@@ -153,6 +153,7 @@ async function buildMbqGsvAggregateFromGitHub() {
         const find = aliases => { for (const alias of aliases) { const i = headers.findIndex(h => gsvNorm(h) === gsvNorm(alias)); if (i > 0) return i; } return -1; };
         indexes = {
           item: find(["ItemId","Item ID","ItemCode","Item Code","FG Code","Product Code","Item No"]),
+          skuGroup: find(["SKU_Group","SKU Group","SKUGroup","SKU GROUP"]),
           date: find(["PostingDate","Posting Date","Date","Invoice Date"]),
           qty: find(["QuantityinCBO"]),
           amount: find(["AmountToCustomer","Amount To Customer","GSV Amount","GSV","GSV IN LAKH","AssesableValue","AssessableValue","Amount"]),
@@ -162,22 +163,23 @@ async function buildMbqGsvAggregateFromGitHub() {
         };
         stats.headers = headers.filter(Boolean);
         stats.detected = Object.fromEntries(Object.entries(indexes).map(([k,i]) => [k, i > 0 ? headers[i] : null]));
-        if (indexes.item < 1 || indexes.date < 1 || indexes.qty < 1) throw new Error("GSV required columns not detected. Headers: " + headers.filter(Boolean).join(", "));
+        if (indexes.item < 1 || indexes.skuGroup < 1 || indexes.date < 1 || indexes.qty < 1) throw new Error("GSV required columns not detected (Item ID, SKU_Group, PostingDate, QuantityinCBO). Headers: " + headers.filter(Boolean).join(", "));
         continue;
       }
       rowCount++;
       const get = i => i > 0 ? gsvCellValue(values[i]) : "";
       const item = String(get(indexes.item) ?? "").trim().toUpperCase().replace(/\s+/g, "");
+      const skuGroup = String(get(indexes.skuGroup) ?? "").normalize("NFKC").replace(/[\p{Z}\s]+/gu, " ").trim();
       const date = gsvDateISO(get(indexes.date));
       const month = date.slice(0, 7);
       const qty = Number(String(get(indexes.qty) ?? "").replace(/,/g, ""));
       const amountRaw = indexes.amount > 0 ? Number(String(get(indexes.amount) ?? "").replace(/,/g, "")) : NaN;
-      if (!item || !date || !month || !Number.isFinite(qty)) continue;
+      if (!item || !skuGroup || !date || !month || !Number.isFinite(qty)) continue;
       const cfa = indexes.cfa > 0 ? gsvCfa(get(indexes.cfa)) : "";
       const dbrCode = indexes.dbrCode > 0 ? String(get(indexes.dbrCode) ?? "").trim() : "";
       const dbrName = indexes.dbrName > 0 ? String(get(indexes.dbrName) ?? "").trim() : "";
       const key = item + "|" + date + "|" + (cfa || "ALL") + "|" + dbrCode;
-      const old = aggregate.get(key) || { itemId: item, date, month, cfa: cfa || "ALL", dbrCode, dbrName, quantity: 0, amount: 0, amountAvailable: false, rows: 0 };
+      const old = aggregate.get(key) || { itemId: item, skuGroup, date, month, cfa: cfa || "ALL", dbrCode, dbrName, quantity: 0, amount: 0, amountAvailable: false, rows: 0 };
       if (!minDate || date < minDate) minDate = date;
       if (!maxDate || date > maxDate) maxDate = date;
       old.quantity += qty;
