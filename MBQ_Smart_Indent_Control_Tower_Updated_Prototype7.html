@@ -410,6 +410,51 @@ body:not(.mbq-authenticated)>.app{display:none!important}
 #page-loading .table-wrap tbody td:nth-child(12){font-weight:850!important;color:#075985!important}
 #page-loading .table-wrap tbody td:nth-child(10){color:#087e9b!important;font-weight:750!important}
 
+/* AI Suggested Indent — single-screen compact layout + complete header palette */
+#page-suggest .table-card{min-width:0}
+#page-suggest .table-wrap{overflow-x:hidden!important;max-width:100%}
+#page-suggest .table-wrap table{
+ width:100%!important;min-width:0!important;table-layout:fixed!important;
+ font-size:9.5px!important
+}
+#page-suggest .table-wrap thead th{
+ padding:7px 3px!important;font-size:8px!important;line-height:1.15!important;
+ letter-spacing:0!important;overflow-wrap:anywhere!important
+}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(1){width:13%;background:#243b68!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(2){width:5%;background:#31518a!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(3){width:7%;background:#3e65a0!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(4){width:7%;background:#526fb0!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(5){width:7%;background:#087f86!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(6){width:8%;background:#11939a!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(7){width:8%;background:#247e9d!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(8){width:7%;background:#6754a3!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(9){width:8%;background:#7a5296!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(10){width:10%;background:#505b7d!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(11){width:10%;background:#365c80!important}
+#page-suggest .table-wrap thead tr:not(.suggest-total-row) th:nth-child(12){width:10%;background:#087f78!important}
+#page-suggest .table-wrap thead tr.suggest-total-row th{
+ padding:6px 3px!important;background:#1e365d!important;color:#fff!important;
+ font-size:8.5px!important;border-right:1px solid #ffffff55!important
+}
+#page-suggest .table-wrap tbody td{
+ padding:6px 3px!important;font-size:9px!important;line-height:1.2!important;
+ overflow-wrap:anywhere!important
+}
+#page-suggest .table-wrap tbody td:first-child{white-space:normal!important}
+#page-suggest .table-wrap tbody td:nth-child(10){text-align:center!important}
+#page-suggest .table-wrap tbody td:nth-child(10) input,
+#page-suggest .table-wrap tbody td:nth-child(11) input,
+#page-suggest .table-wrap tbody td:nth-child(12) input{
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;padding:5px 2px!important;font-size:9px!important;
+ text-align:center!important
+}
+@media(max-width:900px){
+ #page-suggest .table-wrap{overflow-x:auto!important}
+ #page-suggest .table-wrap table{min-width:850px!important}
+}
+
 /* Ensure employee tab permissions override the nav's display:flex rule. */
 .nav button[hidden]{display:none!important}
 
@@ -1592,8 +1637,8 @@ function renderSuggestions(){
   'CN MFP':['CN MFP','CN MFP 50% OFF']
  };
  const canonicalMfpGroup=sku=>{const k=mbqSkuGroupKey(sku);for(const [base,members] of Object.entries(mfpSalesAliases))if(members.some(x=>mbqSkuGroupKey(x)===k))return base;return String(sku||'').trim();};
- (Array.isArray(sourceRows)?sourceRows:[]).forEach(r=>{const raw=String(r&&r[0]||'').trim(),sku=canonicalMfpGroup(raw),key=mbqSkuGroupKey(sku);if(raw&&(!mbqIsOfficialSkuGroup||mbqIsOfficialSkuGroup(raw)||mbqIsOfficialSkuGroup(sku))&&!groups.has(key))groups.set(key,sku);});
- if(!groups.size)(Array.isArray(rows)?rows:[]).forEach(r=>{const raw=String(r&&r.sku||'').trim(),sku=canonicalMfpGroup(raw),key=mbqSkuGroupKey(sku);if(raw&&!groups.has(key))groups.set(key,sku);});
+ (Array.isArray(sourceRows)?sourceRows:[]).forEach(r=>{const raw=String(r&&r[0]||'').trim();if(mbqSkuGroupKey(raw)==='SNAP INDI MFP')return;const sku=canonicalMfpGroup(raw),key=mbqSkuGroupKey(sku);if(raw&&(!mbqIsOfficialSkuGroup||mbqIsOfficialSkuGroup(raw)||mbqIsOfficialSkuGroup(sku))&&!groups.has(key))groups.set(key,sku);});
+ if(!groups.size)(Array.isArray(rows)?rows:[]).forEach(r=>{const raw=String(r&&r.sku||'').trim();if(mbqSkuGroupKey(raw)==='SNAP INDI MFP')return;const sku=canonicalMfpGroup(raw),key=mbqSkuGroupKey(sku);if(raw&&!groups.has(key))groups.set(key,sku);});
  const months=mbqLastCompletedMonths(3),now=new Date(),decKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),billing=mbqAiBillingDays(decKey),cfas=['ALU','TVD','PAY'];
  const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Math.round(Number(v)).toLocaleString('en-IN');
  const data=[...groups.entries()].map(([key,sku])=>{
