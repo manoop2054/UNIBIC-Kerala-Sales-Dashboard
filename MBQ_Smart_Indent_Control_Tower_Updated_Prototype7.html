@@ -964,7 +964,13 @@ body{font:12px Arial;padding:20px}table{border-collapse:collapse;width:100%}th,t
 <div class="report-foot">Balance is calculated after deducting signed Credit Note quantities from Invoice Billed CBB. CFA-wise indent uses the latest CFA Allocation quantities.</div>
 </div>
 <div class="card table-card" id="draftPanel" style="display:none;margin-top:16px"><div class="card-head"><div><h3>Saved Indent Drafts</h3><small>Drafts are not approved / final indents</small></div><button class="btn" onclick="toggleDraftPanel()">Hide</button></div><div class="table-wrap"><table><thead><tr><th>Draft Name</th><th>Month</th><th>Saved At</th><th>Lines</th><th>Action</th></tr></thead><tbody id="draftRows"></tbody></table></div></div><div class="card table-card" id="uploadPreviewPanel" style="display:none;margin-top:16px"><div class="card-head"><div><h3>Sales Head Template Upload Preview</h3><small>Validate before applying any values</small></div><button class="btn" onclick="document.getElementById('uploadPreviewPanel').style.display='none'">Close</button></div><div id="uploadValidation" class="small-note"></div><div class="table-wrap"><table><thead><tr><th>SKU Group</th><th>Total Indent</th><th>TVD Allocation</th><th>PAY Allocation</th><th>ALU Allocation</th><th>Validation</th></tr></thead><tbody id="uploadPreviewRows"></tbody></table></div><div class="card-body"><button class="btn primary" onclick="applyIndentUpload()">Apply Validated Values to Working Draft</button></div></div></section>
-<section class="section" id="page-suggest"><div class="page-head"><div><div class="eyebrow">Decision support</div><h1>AI Suggested Indent</h1><p>Explainable recommendations—not a blind forecast. Review assumptions before finalizing.</p></div><div class="actions"><button class="btn" onclick="recalculateSuggestions()">Recalculate</button><button class="btn" onclick="mbqOpenReportExport(this,'AI Suggested Indent','#page-suggest',function(){exportAISuggestedIndentExcel();})">⇩ Export</button></div></div><div class="notice">The live model will use available workbook fields such as L3M AVG SALES, SALES TREND, IND, CL PO, Open TO, SOH, PLANT SOH, MBQ and production frequency. Historical period mapping must be verified during integration.</div><div class="grid kpis"><div class="card kpi"><div class="label">SKU Groups Loaded</div><div class="value" id="skuCount">No Data Available</div><div class="sub" id="skuCountBreakdown">Official assortment and additional Sales Head upload groups</div></div><div class="card kpi"><div class="label">Increase vs Sales Head</div><div class="value" id="suggestIncreaseKpi">No Data Available</div><div class="sub" id="suggestIncreaseSub">Needs verified billing and Sales Head indent</div></div><div class="card kpi"><div class="label">Potential Stock Risk</div><div class="value" id="suggestRiskKpi">No Data Available</div><div class="sub" id="suggestRiskSub">Needs matched SOH and billing</div></div><div class="card kpi"><div class="label">Plant Lead Time</div><div class="value" id="suggestLeadKpi">No Data Available</div><div class="sub">Requires confirmed lead-time data</div></div></div><div class="card table-card"><div class="card-head"><div><h3>Recommendation review table</h3><small>Recommendations appear when verified source data is available · Days Cover: L2M Average Sales (Last 2 Completed Months)</small></div><input class="search" id="suggestSearch" placeholder="Search SKU…" oninput="renderSuggestions()"></div><div class="filters"><select id="riskFilter" onchange="renderSuggestions()"><option value="all">All risk levels</option><option value="High">High risk</option><option value="Review">Review</option><option value="Normal">Normal</option></select><select id="cfaFilter" onchange="renderSuggestions()"><option value="all">All CFAs</option><option>TVD</option><option>PAY</option><option>ALU</option></select></div><div class="table-wrap"><table><thead><tr><th>SKU Group</th><th>Sales Head IND</th><th>CFA Allocated IND</th><th>L2M Avg</th><th>SOH (CBB)</th><th>Stock Cover (15-Day Target)</th><th>INTRANSIT (CBB)</th><th>AI Suggested IND</th><th>Risk</th><th>Why?</th><th>Action</th></tr></thead><tbody id="suggestRows"></tbody></table></div><div class="small-note">No recommendation should be treated as approved until source data, unit conversions, period/year filters and business rules are validated.</div></div></section>
+<section class="section" id="page-suggest">
+<div class="page-head"><div><div class="eyebrow">January 2027 planning</div><h1>AI Suggested Indent</h1><p>Sales Head review · CFA-wise final quantities</p></div><div class="actions"><button class="btn primary" type="button" onclick="uploadFinalJanIndent()">UPLOAD FINAL INDENT</button></div></div>
+<div class="card table-card"><div class="card-head"><div><h3>January 2027 · Final Indent Review</h3><small>Review the suggested CFA quantities and revise them before upload.</small></div></div>
+<div class="table-wrap"><table class="suggest-final-table"><thead id="suggestHead"><tr class="suggest-total-row"><th colspan="3">TOTAL</th><th>—</th><th>—</th><th>—</th><th>—</th><th>—</th><th>—</th><th>—</th><th>—</th><th>—</th><th>—</th></tr>
+<tr><th>Brand</th><th>SKU Group</th><th>MRP</th><th>Sep'26 Sales</th><th>Oct'26 Sales</th><th>Nov'26 Sales</th><th>L3M Avg Sales</th><th>Dec'26 Indent CBB</th><th>Dec'26 Sales</th><th>Jan'27 Indent</th><th>Alu CFA</th><th>TVD CFA</th><th>Pay CFA</th></tr></thead>
+<tbody id="suggestRows"><tr><td colspan="13" class="empty">Loading verified GSV sales and SKU master data…</td></tr></tbody></table></div>
+<div class="small-note" id="suggestStatus">CFA quantities are editable. UPLOAD FINAL INDENT saves the reviewed January values separately from the December Sales Head indent.</div></div></section>
 <section class="section" id="page-stock"><div class="page-head"><div><div class="eyebrow">Inventory intelligence</div><h1>CFA-wise Stock</h1><p>Stock cover, ageing, shelf-life and incoming supply across TVD, PAY and ALU.</p></div><div class="actions"><button class="btn" onclick="mbqOpenReportExport(this,'CFA Stock & Cover','#page-stock',mbqExportStockWorkbook)">⇩ Export Stock</button></div></div><div class="grid kpis"><div class="card kpi"><div class="label">CFA Locations</div><div class="value" id="stockCfaKpi">No Data Available</div><div class="sub">Mapped locations in LIVE SOH</div></div><div class="card kpi"><div class="label">Low-cover lines</div><div class="value" id="stockLowCoverKpi">No Data Available</div><div class="sub">Uses matched SOH and verified sales</div></div><div class="card kpi"><div class="label">Excess / slow stock</div><div class="value" id="stockSlowKpi">No Data Available</div><div class="sub">Matched CFA-item lines with stock cover above 30 days</div></div><div class="card kpi"><div class="label">Shelf-life alert</div><div class="value" id="stockShelfKpi">No Data Available</div><div class="sub">Count of matched CFA-item lines below 60% remaining shelf life</div></div></div><div class="card table-card"><div class="card-head"><h3>Stock review by CFA</h3><small>Connecting to LIVE STOCK REPORT… · Days Cover: L3M Average Sales (Last 3 Completed Months)</small></div><div class="filters"><input id="stockSearch" placeholder="Search SKU / item code" oninput="renderStock()"><select id="stockCfa" onchange="renderStock()"><option value="all">All 3 CFAs</option><option value="ALU">ALU CFA</option><option value="PAY">PAY CFA</option><option value="TVD">TVD CFA</option></select><select id="stockSalesPeriod" onchange="renderStock()"><option value="L3M" selected>L3M · Last 3 Months</option><option value="L2M">L2M · Last 2 Months</option></select><select id="stockStatus" onchange="renderStock()"><option value="all">All status</option><option>Low cover</option><option>Review shelf-life</option><option>Normal</option></select></div><div class="table-wrap"><table><thead><tr><th>CFA</th><th>SKU Group</th><th>Item Code</th><th>Item Description</th><th>CFA Allocated IND</th><th>Stock CBO</th><th>Sales / day</th><th>INTRANSIT</th><th>Cover</th><th>Status</th></tr></thead><tbody id="stockRows"></tbody></table></div><div class="small-note">The source SOH sheet contains batch, warehouse, MRP, expiry and remaining shelf-life fields. Stock thresholds must follow your confirmed workbook rule.</div></div></section>
 <section class="section" id="page-peak">
 <style>
@@ -1522,59 +1528,85 @@ function exportAISuggestedIndentExcel(){
   renderSuggestions();
  }
 }
-function renderSuggestions(){
- const q=String(document.getElementById('suggestSearch')?.value||'').trim().toLowerCase();
- const rf=String(document.getElementById('riskFilter')?.value||'all').trim().toLowerCase();
- const cfRaw=String(document.getElementById('cfaFilter')?.value||'all').trim();
- const cf=cfRaw.toLowerCase()==='all'?'all':normalCfa(cfRaw);
- const base=(Array.isArray(rows)&&rows.length?rows:sourceRows.map(r=>({sku:r[0],indent:r[1],avg:r.avg2m??null,suggest:null,risk:'No data available',cfa:r[5],code:''}))).filter(r=>mbqIsOfficialSkuGroup(r.sku));
- const filteredBase=mbqFilterIndentedGroups(base,r=>r.sku);
- // The source may contain one row per CFA/item for the same SKU Group. Show one review row per SKU Group; groupRows below retains all member rows for aggregation.
- const uniqueGroups=new Map();
- filteredBase.forEach(r=>{const key=String(r.sku||'').trim().toLowerCase();if(key&&!uniqueGroups.has(key))uniqueGroups.set(key,r);});
- let data=[...uniqueGroups.values()];
- if(q)data=data.filter(r=>String(r.sku||'').toLowerCase().includes(q));
- const body=document.getElementById('suggestRows');if(!body)return;
- const stockMap=mbqLiveStockMap(),history=mbqLastCompletedMonths(2);
- const cfas=cf==='all'?['ALU','PAY','TVD']:[cf];
- const fmt=v=>Number(v).toLocaleString('en-IN',{maximumFractionDigits:0});
- const allocatedRows=Array.isArray(allocationData)?allocationData.filter(x=>cf==='all'||normalCfa(x.cfaKey||x.cfa)===cf):[];
- if(cf!=='all'&&!allocatedRows.length){
-   body.innerHTML='<tr><td colspan="11" class="empty"><b>NOT ALLOCATED — Please Allocate First.</b><br>Selected CFA: '+mbqEscape(cf)+'. Open CFA Allocation and click “Run CFA Allocation”. Sales Head IND remains the base; CFA-wise IND will appear after allocation.</td></tr>';
-   return;
- }
- const groupRows=sku=>base.filter(x=>String(x.sku||'').trim().toLowerCase()===String(sku||'').trim().toLowerCase());
- body.innerHTML=data.map(r=>{
-  const members=groupRows(r.sku);
-  const codes=[...new Set(members.map(x=>mbqCodeKey(x.code)).filter(Boolean))];
-  if(!codes.length&&r.code)codes.push(mbqCodeKey(r.code));
-  const salesFor=(code,month)=>{
-   const monthKey=month.year+'-'+String(month.month).padStart(2,'0');
-   const monthRows=mbqGsvRows.filter(x=>x.month===monthKey&&cfas.includes(normalCfa(x.cfa)));
-   if(!monthRows.length)return null;
-   const found=monthRows.filter(x=>mbqGsvNormCode(x.itemId)===code);
-   return found.reduce((sum,x)=>sum+(Number(x.quantity)||0),0);
-  };
-  const monthTotals=history.map(m=>{const vals=codes.map(code=>salesFor(code,m));return vals.some(v=>v===null)?null:vals.reduce((sum,v)=>sum+Number(v||0),0)});
-  const hasSales=monthTotals.length===2&&monthTotals.every(v=>v!==null)&&monthTotals.some(v=>Number(v)>0);
-  const l2mAvg=hasSales?(Number(monthTotals[0])+Number(monthTotals[1]))/2:null;
-  const sohKeys=codes.flatMap(code=>cfas.map(k=>k+'|'+code));
-  const hasStock=sohKeys.some(k=>stockMap.has(k));
-  const soh=codes.reduce((sum,code)=>sum+cfas.reduce((n,k)=>n+(stockMap.get(k+'|'+code)?.stock||0),0),0);
-  const dailyAvg=hasSales?l2mAvg/30:null;
-  const coverDays=dailyAvg>0&&hasStock?soh/dailyAvg:null;
-  const intransitCbb=mbqExcelGroupIntransit(r.sku,cf==='all'?'DATA':cf);
-  const suggestion=hasSales?Math.max(0,Math.ceil(l2mAvg*1.08)-(intransitCbb===null?0:intransitCbb)):null;
-  const risk=hasSales?(coverDays===null?'Review':coverDays<7?'High':coverDays<15?'Review':'Normal'):'No data available';
-  if(rf!=='all'&&risk.toLowerCase()!==rf)return '';
-  const coverLabel=coverDays!==null?Math.round(coverDays)+' days':'No';
-  const salesHeadInd=mbqUploadedIndentForSku(r.sku);
-  const allocatedInd=allocatedRows.filter(x=>String(x.sku||'').trim().toLowerCase()===String(r.sku||'').trim().toLowerCase()).reduce((sum,x)=>sum+(Number(x.allocation)||0),0);
-  const skuArg=encodeURIComponent(String(r.sku||''));
-  const acceptAction=suggestion===null?'<span class="small-note">No suggestion</span>':'<button class="btn btn-sm" type="button" onclick="acceptAISuggestion(decodeURIComponent(\''+skuArg+'\'),'+Number(suggestion)+')">Accept Suggestion</button>';
-  return '<tr><td class="sku">'+r.sku+'</td><td><b>'+(salesHeadInd===null?'No Data Available':fmt(salesHeadInd))+'</b></td><td><b>'+(allocatedRows.length?fmt(allocatedInd):'Not Allocated')+'</b></td><td>'+(hasSales?fmt(l2mAvg):'No data available')+'</td><td>'+(hasStock?fmt(soh):'No data available')+' '+mbqBatchViewButtonForCodes(codes,cfas,r.sku)+'</td><td>'+coverLabel+'</td><td>'+(intransitCbb===null?'No data available':fmt(intransitCbb))+'</td><td><b>'+(suggestion===null?'No data available':fmt(suggestion))+'</b></td><td>'+riskPill(risk)+'</td><td>'+(hasSales?(risk==='High'?'Urgent: low cover against CFA billing':risk==='Review'?'Review CFA cover and incoming supply':'Monitor CFA billing and cover'):'CFA-wise billing data unavailable for both selected months')+'</td><td>'+acceptAction+'</td></tr>';
- }).join('')||'<tr><td colspan="9" class="empty">No matching SKU groups or verified CFA-wise billing data. Clear the search or select All risk levels / All CFAs.</td></tr>';
+
+let mbqFinalJanIndentMap=new Map(),mbqFinalJanIndentRestoreStarted=false;
+function mbqAiMonthKey(m){return String(m.year)+'-'+String(m.month).padStart(2,'0');}
+function mbqAiBillingDays(monthKey){
+ const [year,month]=monthKey.split('-').map(Number),today=new Date(),todayKey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+ let total=0;for(let d=1;d<=new Date(year,month,0).getDate();d++)if(new Date(year,month-1,d).getDay()!==0)total++;
+ const dates=new Set();(Array.isArray(mbqGsvRows)?mbqGsvRows:[]).forEach(x=>{const date=String(x.date||'').slice(0,10);if(date.startsWith(monthKey+'-')&&date<=todayKey&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&new Date(date+'T12:00:00').getDay()!==0)dates.add(date);});
+ return {completed:dates.size,total};
 }
+function mbqAiMasterMeta(sku,codes){
+ const codeSet=new Set((codes||[]).map(mbqCodeKey).filter(Boolean)),brands=new Set(),mrps=new Set();
+ (Array.isArray(liveSohRows)?liveSohRows:[]).forEach(raw=>{
+  const code=mbqCodeKey(keyValue(raw,['ItemId','Item ID','Item Code','ItemCode','FG Code','Product Code','Item No'])),group=mbqSkuGroupKey(keyValue(raw,['ItemAttribute.SKUGroup','SKUGroup','SKU Group']));
+  if(codeSet.size?!codeSet.has(code):group!==mbqSkuGroupKey(sku))return;
+  const brand=String(keyValue(raw,['BRAND','Brand','Brand Name','BrandName'])||'').trim(),mrp=String(keyValue(raw,['MRP','MRP Price','MRP_Price','MRPPrice'])||'').trim();
+  if(brand)brands.add(brand);if(mrp)mrps.add(mrp.replace(/,/g,''));
+ });
+ const master=mbqExcelSheets&&mbqExcelSheets.DATA;
+ if(master&&Array.isArray(master.headers)&&Array.isArray(master.rows)){
+  const h=master.headers.map(x=>String(x||'').trim().toUpperCase()),si=h.indexOf('SKU GROUP'),bi=h.findIndex(x=>x==='BRAND'||x==='BRAND NAME'),mi=h.findIndex(x=>['MRP','MRP PRICE','MRP_PRICE'].includes(x));
+  master.rows.forEach(row=>{if(si<0||mbqSkuGroupKey(row[si])!==mbqSkuGroupKey(sku))return;if(bi>=0&&row[bi])brands.add(String(row[bi]).trim());if(mi>=0&&row[mi]!==''&&row[mi]!==undefined)mrps.add(String(row[mi]).replace(/,/g,'').trim());});
+ }
+ return {brand:[...brands].join(', ')||'—',mrp:[...mrps].sort((x,y)=>(Number(x)||0)-(Number(y)||0)).join(', ')||'—'};
+}
+function mbqAiFinalValue(sku,cfa,suggested){const saved=mbqFinalJanIndentMap.get(mbqSkuGroupKey(sku));return saved&&Object.prototype.hasOwnProperty.call(saved,cfa)?(saved[cfa]===null||saved[cfa]===''?null:Number(saved[cfa])):suggested;}
+async function mbqRestoreFinalJanIndent(){
+ if(mbqFinalJanIndentRestoreStarted)return;mbqFinalJanIndentRestoreStarted=true;
+ try{const u=await mbqGetSharedUpload('final-indent'),saved=u&&u.payload&&Array.isArray(u.payload.rows)?u.payload.rows:[];saved.forEach(x=>{if(x&&x.sku)mbqFinalJanIndentMap.set(mbqSkuGroupKey(x.sku),{ALU:x.alu??null,TVD:x.tvd??null,PAY:x.pay??null});});}
+ catch(e){console.warn('January final indent restore unavailable:',e.message||e);}renderSuggestions();
+}
+function mbqUpdateFinalJanIndent(input){
+ const tr=input&&input.closest('tr');if(!tr)return;const sku=decodeURIComponent(input.dataset.sku||''),cfa=String(input.dataset.cfa||'').toUpperCase(),raw=String(input.value??'').trim(),saved=mbqFinalJanIndentMap.get(mbqSkuGroupKey(sku))||{};
+ saved[cfa]=raw===''?null:Math.max(0,Math.round(Number(raw)||0));mbqFinalJanIndentMap.set(mbqSkuGroupKey(sku),saved);
+ const inputs=[...tr.querySelectorAll('.suggest-final-cfa')],values=inputs.map(x=>x.value.trim()),total=tr.querySelector('.suggest-jan-total');
+ if(total)total.textContent=values.every(v=>v!=='')?values.reduce((n,v)=>n+Number(v),0).toLocaleString('en-IN'):'—';mbqAiUpdateTotalRow();
+}
+function mbqAiUpdateTotalRow(){
+ const body=document.getElementById('suggestRows'),head=document.getElementById('suggestHead');if(!body||!head)return;
+ const sums=Array.from({length:10},()=>({v:0,ok:true}));
+ [...body.querySelectorAll('tr[data-sku]')].forEach(tr=>{
+  [...tr.querySelectorAll('td[data-total-index]')].forEach(td=>{const i=Number(td.dataset.totalIndex),raw=td.dataset.totalValue;if(i<0||i>5)return;if(raw==='')sums[i].ok=false;else sums[i].v+=Number(raw)||0;});
+  const vals=[...tr.querySelectorAll('.suggest-final-cfa')].map(x=>x.value.trim());
+  if(vals.length===3&&vals.every(v=>v!=='')){sums[6].v+=vals.reduce((n,v)=>n+Number(v),0);vals.forEach((v,i)=>sums[7+i].v+=Number(v)||0);}
+  else [6,7,8,9].forEach(i=>sums[i].ok=false);
+ });
+ const cells=head.querySelectorAll('.suggest-total-row th');sums.forEach((x,i)=>{if(cells[i+3])cells[i+3].textContent=x.ok?Math.round(x.v).toLocaleString('en-IN'):'—';});
+}
+async function uploadFinalJanIndent(){
+ const trs=[...(document.getElementById('suggestRows')?.querySelectorAll('tr[data-sku]')||[])];if(!trs.length){showToast('Upload ചെയ്യാൻ SKU Group rows ലഭ്യമല്ല.');return;}
+ const saveRows=trs.map(tr=>{const sku=decodeURIComponent(tr.dataset.sku||''),inputs=[...tr.querySelectorAll('.suggest-final-cfa')],v=i=>inputs[i]&&inputs[i].value.trim()!==''?Math.max(0,Math.round(Number(inputs[i].value)||0)):null,alu=v(0),tvd=v(1),pay=v(2);return {sku,alu,tvd,pay,janIndent:[alu,tvd,pay].every(x=>x!==null)?alu+tvd+pay:null};});
+ if(!saveRows.some(x=>[x.alu,x.tvd,x.pay].some(v=>v!==null))){showToast('Final CFA quantities enter ചെയ്തിട്ടില്ല.');return;}
+ try{const ok=await mbqSaveSharedUpload('final-indent','January 2027 Final Indent',0,{month:'2027-01',monthLabel:'January 2027',savedAt:new Date().toISOString(),rows:saveRows});if(!ok)return;saveRows.forEach(x=>mbqFinalJanIndentMap.set(mbqSkuGroupKey(x.sku),{ALU:x.alu,TVD:x.tvd,PAY:x.pay}));renderSuggestions();showToast('January 2027 Final Indent shared upload successful · '+saveRows.length+' SKU Groups.');}
+ catch(e){console.error('Final January indent upload failed:',e);showToast('Final Indent upload failed: '+(e.message||'Unknown error'));}
+}
+function renderSuggestions(){
+ const body=document.getElementById('suggestRows');if(!body)return;const groups=new Map();
+ (Array.isArray(sourceRows)?sourceRows:[]).forEach(r=>{const sku=String(r&&r[0]||'').trim(),key=mbqSkuGroupKey(sku);if(sku&&(!mbqIsOfficialSkuGroup||mbqIsOfficialSkuGroup(sku))&&!groups.has(key))groups.set(key,sku);});
+ if(!groups.size)(Array.isArray(rows)?rows:[]).forEach(r=>{const sku=String(r&&r.sku||'').trim(),key=mbqSkuGroupKey(sku);if(sku&&!groups.has(key))groups.set(key,sku);});
+ const months=mbqLastCompletedMonths(3),now=new Date(),decKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),billing=mbqAiBillingDays(decKey),cfas=['ALU','TVD','PAY'];
+ const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Math.round(Number(v)).toLocaleString('en-IN');
+ const data=[...groups.entries()].map(([key,sku])=>{
+  const codes=[...new Set((Array.isArray(rows)?rows:[]).filter(x=>mbqSkuGroupKey(x.sku)===key).map(x=>mbqCodeKey(x.code)).filter(Boolean))],monthly=months.map(m=>mbqGsvGroupMonth(sku,'DATA',mbqAiMonthKey(m)));
+  const l3m=monthly.length===3&&monthly.every(v=>v!==null)?monthly.reduce((s,v)=>s+Number(v||0),0)/3:null,decSales=mbqGsvGroupMonth(sku,'DATA',decKey),decIndent=mbqUploadedIndentForSku(sku),history={},suggested={};
+  cfas.forEach(c=>{const vals=months.map(m=>mbqGsvGroupMonth(sku,c,mbqAiMonthKey(m)));history[c]=vals.length===3&&vals.every(v=>v!==null)?vals.reduce((s,v)=>s+Number(v||0),0)/3:null;const actual=mbqGsvGroupMonth(sku,c,decKey),projected=actual!==null&&billing.completed>0?Number(actual)*billing.total/billing.completed:null;suggested[c]=history[c]!==null&&projected!==null?Math.max(0,Math.round((history[c]+projected)/2)):null;});
+  const final={};cfas.forEach(c=>final[c]=mbqAiFinalValue(sku,c,suggested[c]));const janTotal=cfas.every(c=>final[c]!==null&&final[c]!==undefined&&Number.isFinite(Number(final[c])))?cfas.reduce((s,c)=>s+Number(final[c]),0):null;
+  return {key,sku,meta:mbqAiMasterMeta(sku,codes),monthly,l3m,decIndent,decSales,final,janTotal};
+ }).sort((a,b)=>(Number(b.monthly[2])||0)-(Number(a.monthly[2])||0));
+ if(!data.length){body.innerHTML='<tr><td colspan="13" class="empty">Official SKU Group master is not available yet.</td></tr>';return;}
+ body.innerHTML=data.map(r=>{
+  const inp=c=>'<input class="suggest-final-cfa" type="number" min="0" step="1" inputmode="numeric" aria-label="'+c+' CFA final indent for '+mbqEscape(r.sku)+'" data-sku="'+encodeURIComponent(r.sku)+'" data-cfa="'+c+'" value="'+(r.final[c]===null||r.final[c]===undefined?'':mbqEscape(r.final[c]))+'" placeholder="—" onchange="mbqUpdateFinalJanIndent(this)">';
+  const vals=[r.monthly[0],r.monthly[1],r.monthly[2],r.l3m,r.decIndent,r.decSales],tds=vals.map((v,i)=>'<td data-total-index="'+i+'" data-total-value="'+(v===null||v===undefined?'':Number(v))+'">'+fmt(v)+'</td>').join('');
+  return '<tr data-sku="'+encodeURIComponent(r.sku)+'"><td class="suggest-brand">'+mbqEscape(r.meta.brand)+'</td><td class="suggest-sku">'+mbqEscape(r.sku)+'</td><td>'+mbqEscape(r.meta.mrp)+'</td>'+tds+'<td class="suggest-jan-total">'+fmt(r.janTotal)+'</td><td>'+inp('ALU')+'</td><td>'+inp('TVD')+'</td><td>'+inp('PAY')+'</td></tr>';
+ }).join('');
+ const status=document.getElementById('suggestStatus');if(status)status.textContent='December billing-day projection: '+(billing.completed?billing.completed+' completed / '+billing.total+' total billing days':'billing-day data unavailable')+'. January suggestion = 50% L3M average + 50% projected December sales, calculated separately for ALU, TVD and PAY. Final saved values remain separate from December indent.';
+ const totals=Array.from({length:10},()=>({v:0,ok:true}));
+ data.forEach(r=>{[r.monthly[0],r.monthly[1],r.monthly[2],r.l3m,r.decIndent,r.decSales,r.janTotal,r.final.ALU,r.final.TVD,r.final.PAY].forEach((v,i)=>{if(v===null||v===undefined||!Number.isFinite(Number(v)))totals[i].ok=false;else totals[i].v+=Number(v);});});
+ const cells=document.querySelectorAll('#suggestHead .suggest-total-row th');totals.forEach((x,i)=>{if(cells[i+3])cells[i+3].textContent=x.ok?fmt(x.v):'—';});mbqAiUpdateTotalRow();
+}
+
 let liveSohRows=[];let liveSohMeta=null;let liveSohError='';
 
 let mbqGsvRows = [];
@@ -1749,6 +1781,7 @@ async function loadMbqGsv(attempt=0){
     mbqGsvMeta=result;
     mbqSetDefaultSalesDateRange();
     mbqApplyGsvSales();
+    if(typeof mbqRestoreFinalJanIndent==='function')await mbqRestoreFinalJanIndent();
     const pill=[...document.querySelectorAll("#page-indent .excel-pill")].find(el=>el.textContent.includes("GSV source status pending"));
     if(pill)pill.textContent="Sales / Billing · GSV linked · "+Number(result.matchedRows||0).toLocaleString("en-IN")+" rows";
     mbqRefreshDashboardKpis();if(typeof renderDaysPlanner==='function')renderDaysPlanner();if(typeof renderDistributorPerformance==='function')renderDistributorPerformance();console.info("MBQ GSV connected",{rows:result.rows,aggregateRows:result.aggregateRows,detected:result.detected});
@@ -2951,7 +2984,25 @@ function printToReport(mode='details'){
  const w=window.open('','_blank');if(!w){showToast('Print popup അനുവദിക്കുക.');return;}
  const title=summary?'Summary':'Item Details';
  const html=`<!doctype html><html><head><meta charset="utf-8"><title>Open TO Report</title><style>body{font:12px Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #aaa;padding:6px;text-align:left}th{background:#edf2f7}</style></head><body><h2>Open TO ${escapeToHtml(title)}</h2><table><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table><script>window.onload=function(){window.focus();window.print();};<\\/script>
-</body></html>`;
+<style id="mbq-ai-suggest-final-table-style">
+#page-suggest .suggest-final-table{width:100%!important;min-width:1500px!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important;font-size:11px!important}
+#page-suggest .suggest-final-table thead .suggest-total-row th{position:sticky;top:0;z-index:8;background:#0f766e!important;color:#fff!important;font-weight:900!important;font-size:11px!important;text-align:right!important;border-right:1px solid #ffffff30!important;padding:10px 9px!important}
+#page-suggest .suggest-final-table thead .suggest-total-row th:first-child{text-align:left!important}
+#page-suggest .suggest-final-table thead tr:nth-child(2) th{position:sticky;top:38px;z-index:7;background:#183451!important;color:#fff!important;text-align:center!important;white-space:normal!important;line-height:1.3;padding:10px 9px!important;min-width:95px}
+#page-suggest .suggest-final-table thead tr:nth-child(2) th:nth-child(1){min-width:110px}
+#page-suggest .suggest-final-table thead tr:nth-child(2) th:nth-child(2){min-width:180px;text-align:left!important}
+#page-suggest .suggest-final-table thead tr:nth-child(2) th:nth-child(3){min-width:75px}
+#page-suggest .suggest-final-table tbody td{padding:8px 9px!important;text-align:right!important;white-space:nowrap!important;font-size:11px!important;border-right:1px solid #e3eaf2!important;border-bottom:1px solid #e3eaf2!important}
+#page-suggest .suggest-final-table tbody tr:nth-child(even) td{background:#f3f7fc!important}
+#page-suggest .suggest-final-table tbody tr:hover td{background:#e7f3ff!important}
+#page-suggest .suggest-final-table tbody td.suggest-brand,#page-suggest .suggest-final-table tbody td.suggest-sku{text-align:left!important;font-weight:750!important}
+#page-suggest .suggest-final-table tbody td.suggest-sku{min-width:180px;color:#183451}
+#page-suggest .suggest-final-cfa{width:82px;max-width:100%;padding:6px 5px;border:1px solid #9fb4cb;border-radius:6px;background:#fff;text-align:right;font-size:11px;font-weight:700;color:#183451}
+#page-suggest .suggest-final-cfa:focus{outline:2px solid #0ea5a4;outline-offset:1px}
+#page-suggest .suggest-jan-total{font-weight:900;color:#0f766e}
+#page-suggest .table-wrap{overflow:auto;max-height:70vh;border-radius:10px}
+@media(max-width:700px){#page-suggest .suggest-final-table{min-width:1450px!important}}
+</style></body></html>`;
  w.document.open();w.document.write(html);w.document.close();w.focus();w.print();
 }
 ;
