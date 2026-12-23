@@ -2985,6 +2985,7 @@ function printToReport(mode='details'){
  const title=summary?'Summary':'Item Details';
  const html=`<!doctype html><html><head><meta charset="utf-8"><title>Open TO Report</title><style>body{font:12px Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #aaa;padding:6px;text-align:left}th{background:#edf2f7}</style></head><body><h2>Open TO ${escapeToHtml(title)}</h2><table><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table><script>window.onload=function(){window.focus();window.print();};<\\/script>
 <style id="mbq-ai-suggest-final-table-style">
+#page-suggest .table-wrap table.suggest-final-table{width:max-content!important;min-width:1280px!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;font-size:11px!important}
 #page-suggest .suggest-final-table{width:max-content!important;min-width:1280px!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;font-size:11px!important}
 #page-suggest .suggest-final-table col:nth-child(1){width:180px}
 #page-suggest .suggest-final-table col:nth-child(2){width:75px}
