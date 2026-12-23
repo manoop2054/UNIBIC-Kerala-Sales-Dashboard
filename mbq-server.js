@@ -154,7 +154,7 @@ async function buildMbqGsvAggregateFromGitHub() {
         indexes = {
           item: find(["ItemId","Item ID","ItemCode","Item Code","FG Code","Product Code","Item No"]),
           date: find(["PostingDate","Posting Date","Date","Invoice Date"]),
-          qty: find(["QuantityinCBO","Quantity in CBO","CBO","CBB","QuantityinCBD","QuantityinBox","Quantity"]),
+          qty: find(["QuantityinCBO"]),
           amount: find(["AmountToCustomer","Amount To Customer","GSV Amount","GSV","GSV IN LAKH","AssesableValue","AssessableValue","Amount"]),
           cfa: find(["LocationCode","Location Code","Location_Code","CFA","Warehouse","Branch","Site"]),
           dbrCode: find(["Ship Code","ShipCode","Ship To Code","ShipToCode","Ship To Customer Code","DBR Code","DBRCode","Customer Code","CustomerCode","Debtor Code","Customer Id","Account Code"]),
