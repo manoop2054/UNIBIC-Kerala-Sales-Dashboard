@@ -6017,12 +6017,12 @@ function mbqExportTargetExcel(target,title){
   if(!rows.length||rows.every(r=>r.every(v=>!String(v??'').trim())))return;
   const ws=XLSX.utils.aoa_to_sheet(rows),maxCols=Math.max(1,...rows.map(r=>r.length));
   ws['!cols']=Array.from({length:maxCols},(_,c)=>({wch:Math.min(38,Math.max(12,...rows.map(r=>String(r[c]??'').length+2)))}));
-  if(table){[...table.querySelectorAll('tr')].forEach((tr,ri)=>[...tr.querySelectorAll('th,td')].forEach((cell,ci)=>{
-   const out=ws[XLSX.utils.encode_cell({r:ri,c:ci})];if(!out)return;const st=getComputedStyle(cell),rgb=v=>{const value=String(v||'').trim();if(!value||value==='transparent')return null;const m=value.match(/^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)(?:\\s*,\\s*([\\d.]+))?\\s*\\)$/i);if(!m)return null;const alpha=m[4]===undefined?1:Number(m[4]);if(!Number.isFinite(alpha)||alpha<=0)return null;return [m[1],m[2],m[3]].map(x=>Math.max(0,Math.min(255,Math.round(Number(x)))).toString(16).padStart(2,'0')).join('').toUpperCase();},bg=rgb(st.backgroundColor),fg=rgb(st.color);
+  if(table){[...table.querySelectorAll('tr')].forEach((tr,ri)=>{let ci=0;[...tr.querySelectorAll('th,td')].forEach(cell=>{
+   const span=Math.max(1,Number(cell.colSpan)||1),out=ws[XLSX.utils.encode_cell({r:ri,c:ci})];ci+=span;if(!out)return;const st=getComputedStyle(cell),rgb=v=>{const value=String(v||'').trim();if(!value||value==='transparent')return null;const m=value.match(/^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)(?:\\s*,\\s*([\\d.]+))?\\s*\\)$/i);if(!m)return null;const alpha=m[4]===undefined?1:Number(m[4]);if(!Number.isFinite(alpha)||alpha<=0)return null;return [m[1],m[2],m[3]].map(x=>Math.max(0,Math.min(255,Math.round(Number(x)))).toString(16).padStart(2,'0')).join('').toUpperCase();},bg=rgb(st.backgroundColor),fg=rgb(st.color);
    out.s={font:{name:'Aptos',sz:9,bold:st.fontWeight==='700'||Number(st.fontWeight)>=700,color:{rgb:fg||'24364B'}},alignment:{vertical:'center',horizontal:st.textAlign==='right'?'right':'left',wrapText:true}};
    if(bg&&bg!=='FFFFFF')out.s.fill={patternType:'solid',fgColor:{rgb:bg}};
    if(st.borderBottomWidth!=='0px')out.s.border={bottom:{style:'thin',color:{rgb:'D7E1ED'}}};
-  }));}else for(let c=0;c<maxCols;c++){const x=ws[XLSX.utils.encode_cell({r:0,c})];if(x)x.s={fill:{patternType:'solid',fgColor:{rgb:'17365D'}},font:{name:'Aptos',bold:true,color:{rgb:'FFFFFF'},sz:10}};}
+  });});}else for(let c=0;c<maxCols;c++){const x=ws[XLSX.utils.encode_cell({r:0,c})];if(x)x.s={fill:{patternType:'solid',fgColor:{rgb:'17365D'}},font:{name:'Aptos',bold:true,color:{rgb:'FFFFFF'},sz:10}};}
   let base=String(name||'Report').replace(/[^A-Za-z0-9 ]/g,'').trim().slice(0,27)||'Report',sheet=base,n=2;while(wb.SheetNames.includes(sheet))sheet=(base.slice(0,24)+' '+n++).slice(0,31);
   XLSX.utils.book_append_sheet(wb,ws,sheet);added++;
  };
@@ -6038,7 +6038,7 @@ function mbqExportTargetExcel(target,title){
   if(summaryRows.length>1)addSheet('KPI Summary',summaryRows,null);
  }
  if(root.querySelector('#flashText')&&root.querySelector('#flashText').innerText.trim())addSheet('Flash Summary',root.querySelector('#flashText').innerText.trim().split(/\r?\n/).map(x=>[x]),null);
- tables.forEach((table,i)=>{const rows=[...table.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(cell=>{const control=target==='#page-suggest'?cell.querySelector('input,select,textarea'):null;const value=control?(control.value??''):(cell.innerText||cell.textContent||'');return String(value).replace(/\s+/g,' ').trim();}));addSheet(table.closest('.card')?.querySelector('h3,h2')?.innerText||title+' '+(i+1),rows,table);});
+ tables.forEach((table,i)=>{const rows=[...table.querySelectorAll('tr')].map(tr=>{const out=[];[...tr.querySelectorAll('th,td')].forEach(cell=>{const control=target==='#page-suggest'?cell.querySelector('input,select,textarea'):null;const value=control?(control.value??''):(cell.innerText||cell.textContent||'');const clean=String(value).replace(/\s+/g,' ').trim();out.push(clean);for(let n=1;n<Math.max(1,Number(cell.colSpan)||1);n++)out.push('');});return out;});addSheet(table.closest('.card')?.querySelector('h3,h2')?.innerText||title+' '+(i+1),rows,table);});
  if(!added){const txt=root.innerText.trim();if(txt)addSheet('Report',txt.split(/\r?\n/).map(x=>[x]),null);}
  if(!added){showToast('Export ചെയ്യാൻ rows ലഭ്യമല്ല.');return;}
  XLSX.writeFile(wb,String(title||'Report').replace(/[^A-Za-z0-9]+/g,'_')+'_Colour.xlsx',{compression:true});showToast('Colour Excel report downloaded.');
