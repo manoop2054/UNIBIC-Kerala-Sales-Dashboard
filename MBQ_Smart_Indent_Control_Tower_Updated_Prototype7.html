@@ -410,11 +410,14 @@ body:not(.mbq-authenticated)>.app{display:none!important}
 #page-loading .table-wrap tbody td:nth-child(12){font-weight:850!important;color:#075985!important}
 #page-loading .table-wrap tbody td:nth-child(10){color:#087e9b!important;font-weight:750!important}
 
-/* AI Suggested Indent — single-screen compact layout + complete header palette */
+/* AI Suggested Indent — keep all CFA columns and TOTAL row reachable */
 #page-suggest .table-card{min-width:0}
-#page-suggest .table-wrap{overflow-x:hidden!important;max-width:100%}
+#page-suggest .table-wrap{
+ overflow-x:auto!important;overflow-y:visible!important;max-width:100%;
+ scrollbar-width:thin;overscroll-behavior-x:contain
+}
 #page-suggest .table-wrap table{
- width:100%!important;min-width:0!important;table-layout:fixed!important;
+ width:100%!important;min-width:1280px!important;table-layout:fixed!important;
  font-size:9.5px!important
 }
 #page-suggest .table-wrap thead th{
@@ -452,7 +455,7 @@ body:not(.mbq-authenticated)>.app{display:none!important}
 }
 @media(max-width:900px){
  #page-suggest .table-wrap{overflow-x:auto!important}
- #page-suggest .table-wrap table{min-width:850px!important}
+ #page-suggest .table-wrap table{min-width:1280px!important}
 }
 
 /* Ensure employee tab permissions override the nav's display:flex rule. */
