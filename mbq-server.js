@@ -196,7 +196,7 @@ async function buildMbqGsvAggregateFromGitHub() {
   }
   if (!sheetFound) throw new Error("GSV worksheet not found: " + GSV_SHEET);
   if (!indexes || !aggregate.size) throw new Error("GSV workbook contained no usable item/month/quantity records");
-  const payload = { success: true, schemaVersion: 4, data: Array.from(aggregate.values()), rows: rowCount, matchedRows, aggregateRows: aggregate.size, loadedAt: new Date().toISOString(), dateCoverage: { from: minDate, to: maxDate }, detected: stats.detected, headers: stats.headers, sourceBytes: stats.sourceBytes, source: "github" };
+  const payload = { success: true, schemaVersion: 5, data: Array.from(aggregate.values()), rows: rowCount, matchedRows, aggregateRows: aggregate.size, loadedAt: new Date().toISOString(), dateCoverage: { from: minDate, to: maxDate }, detected: stats.detected, headers: stats.headers, sourceBytes: stats.sourceBytes, source: "github" };
   await fs.promises.writeFile(tmp, JSON.stringify(payload), "utf8");
   await fs.promises.rename(tmp, cache);
   console.info("DATA LOAD COMPLETE | file=GSV | source=GitHub | GitHub upload=" + uploadAt + " | dataDateRange=" + minDate + " to " + maxDate + " | processedRows=" + rowCount + " | matchedRows=" + matchedRows + " | aggregateRows=" + aggregate.size + " | completed=" + new Date().toISOString() + " | durationMs=" + (Date.now() - loadStartedAt));
@@ -216,7 +216,7 @@ async function buildMbqGsvAggregate() {
       try {
         const cache = path.join(CACHE_DIR, "gsv-aggregate.json");
         const cached = JSON.parse(await fs.promises.readFile(cache, "utf8"));
-        if (cached && cached.schemaVersion === 4 && Array.isArray(cached.data)) {
+        if (cached && cached.schemaVersion === 5 && Array.isArray(cached.data)) {
           console.warn("MBQ GSV: preserving last known-good local cache; Neon will be checked again on the next request.");
           return cached;
         }
