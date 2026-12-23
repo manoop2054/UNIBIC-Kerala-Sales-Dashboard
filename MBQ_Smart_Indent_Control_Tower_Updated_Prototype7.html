@@ -6038,7 +6038,7 @@ function mbqExportTargetExcel(target,title){
   if(summaryRows.length>1)addSheet('KPI Summary',summaryRows,null);
  }
  if(root.querySelector('#flashText')&&root.querySelector('#flashText').innerText.trim())addSheet('Flash Summary',root.querySelector('#flashText').innerText.trim().split(/\r?\n/).map(x=>[x]),null);
- tables.forEach((table,i)=>{const rows=[...table.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(cell=>(cell.innerText||cell.textContent||'').replace(/\s+/g,' ').trim()));addSheet(table.closest('.card')?.querySelector('h3,h2')?.innerText||title+' '+(i+1),rows,table);});
+ tables.forEach((table,i)=>{const rows=[...table.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(cell=>{const control=target==='#page-suggest'?cell.querySelector('input,select,textarea'):null;const value=control?(control.value??''):(cell.innerText||cell.textContent||'');return String(value).replace(/\s+/g,' ').trim();}));addSheet(table.closest('.card')?.querySelector('h3,h2')?.innerText||title+' '+(i+1),rows,table);});
  if(!added){const txt=root.innerText.trim();if(txt)addSheet('Report',txt.split(/\r?\n/).map(x=>[x]),null);}
  if(!added){showToast('Export ചെയ്യാൻ rows ലഭ്യമല്ല.');return;}
  XLSX.writeFile(wb,String(title||'Report').replace(/[^A-Za-z0-9]+/g,'_')+'_Colour.xlsx',{compression:true});showToast('Colour Excel report downloaded.');
