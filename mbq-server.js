@@ -213,14 +213,7 @@ async function buildMbqGsvAggregate() {
       return result;
     } catch (error) {
       console.warn("MBQ GSV Neon cache unavailable:", error.message);
-      try {
-        const cache = path.join(CACHE_DIR, "gsv-aggregate.json");
-        const cached = JSON.parse(await fs.promises.readFile(cache, "utf8"));
-        if (cached && cached.schemaVersion === 5 && Array.isArray(cached.data)) {
-          console.warn("MBQ GSV: preserving last known-good local cache; Neon will be checked again on the next request.");
-          return cached;
-        }
-      } catch (_) {}
+      // Neon failed: immediately continue to the GitHub release fallback below.
     }
   }
   try {
@@ -244,11 +237,10 @@ async function readMbqGsvCache() {
     const cachedSource = cached.source === "neon-shared-cache" ? "neon-shared-cache" : "github";
     const cacheTtl = 15 * 60 * 1000;
     const neonVersionUnavailable = useNeon && !activeVersion;
-    if ((cachedSource === expectedSource || neonVersionUnavailable) &&
-        (!useNeon || neonVersionUnavailable || cached.refreshId === activeVersion.refreshId) &&
-        (Date.now() - stat.mtimeMs < cacheTtl || neonVersionUnavailable)) {
-      if (cached.schemaVersion === 4 && Array.isArray(cached.data) && cached.data.every(row => row && /^\d{4}-\d{2}-\d{2}$/.test(String(row.date || "")))) {
-        if (neonVersionUnavailable) console.warn("MBQ GSV Neon version check unavailable; serving last known-good local cache.");
+    if (!neonVersionUnavailable && cachedSource === expectedSource &&
+        (!useNeon || cached.refreshId === activeVersion.refreshId) &&
+        Date.now() - stat.mtimeMs < cacheTtl) {
+      if (cached.schemaVersion === 5 && Array.isArray(cached.data) && cached.data.every(row => row && /^\d{4}-\d{2}-\d{2}$/.test(String(row.date || "")))) {
         return cached;
       }
       console.log("MBQ GSV cache schema outdated; rebuilding with posting dates");
@@ -321,10 +313,9 @@ async function loadSohRows() {
     const cachedSource = cached.source === "neon-shared-cache" ? "neon-shared-cache" : "github";
     const cacheTtl = 15 * 60 * 1000;
     const neonVersionUnavailable = useNeon && !activeVersion;
-    if ((cachedSource === expectedSource || neonVersionUnavailable) &&
-        (!useNeon || neonVersionUnavailable || cached.refreshId === activeVersion.refreshId) &&
-        (Date.now() - st.mtimeMs < cacheTtl || neonVersionUnavailable)) {
-      if (neonVersionUnavailable) console.warn("MBQ LIVE SOH Neon version check unavailable; serving last known-good local cache.");
+    if (!neonVersionUnavailable && cachedSource === expectedSource &&
+        (!useNeon || cached.refreshId === activeVersion.refreshId) &&
+        Date.now() - st.mtimeMs < cacheTtl) {
       return cached;
     }
   } catch (_) {}
@@ -343,13 +334,7 @@ async function loadSohRows() {
         return payload;
       } catch (error) {
         console.warn("MBQ LIVE SOH Neon cache unavailable:", error.message);
-        try {
-          const cached = JSON.parse(await fs.promises.readFile(cache, "utf8"));
-          if (cached && Array.isArray(cached.data)) {
-            console.warn("MBQ LIVE SOH: preserving last known-good local cache; Neon will be checked again on the next request.");
-            return cached;
-          }
-        } catch (_) {}
+        // Neon failed: immediately continue to the GitHub release fallback below.
       }
     }
     const source = path.join(CACHE_DIR, "LIVE.STOCK.xlsb");
