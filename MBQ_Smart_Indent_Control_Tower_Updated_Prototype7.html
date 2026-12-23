@@ -1692,12 +1692,18 @@ let peakSohRowsByCode=new Map();
 let peakPlantSohByCode=new Map();
 function mbqBuildSkuGroupCodeIndex(){
  const groups=new Map();
- (Array.isArray(rows)?rows:[]).forEach(r=>{
-  const group=mbqSkuGroupKey(r.sku),code=mbqGsvNormCode(r.code);
+ const add=(groupValue,codeValue)=>{
+  const group=mbqSkuGroupKey(groupValue),code=mbqGsvNormCode(codeValue);
   if(!group||!code)return;
   if(!groups.has(group))groups.set(group,new Set());
   groups.get(group).add(code);
- });
+ };
+ (Array.isArray(rows)?rows:[]).forEach(r=>add(r.sku,r.code));
+ // Include every item from the authoritative ItemId -> Canonical SKU Group mapping,
+ // not only codes that happen to be present in the current MBQ rows.
+ if(mbqItemSkuGroupMap&&typeof mbqItemSkuGroupMap.forEach==='function'){
+  mbqItemSkuGroupMap.forEach((canonicalGroup,itemId)=>add(canonicalGroup,itemId));
+ }
  mbqSkuCodesByGroup=groups;
 }
 function peakBuildSohIndexes(){
