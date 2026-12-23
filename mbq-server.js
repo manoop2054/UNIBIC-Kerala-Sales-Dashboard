@@ -174,11 +174,14 @@ async function buildMbqGsvAggregateFromGitHub() {
       const month = date.slice(0, 7);
       const qty = Number(String(get(indexes.qty) ?? "").replace(/,/g, ""));
       const amountRaw = indexes.amount > 0 ? Number(String(get(indexes.amount) ?? "").replace(/,/g, "")) : NaN;
-      if (!item || !skuGroup || !date || !month || !Number.isFinite(qty)) continue;
+      // SKU_Group is the primary sales identity. Item ID is secondary detail:
+      // preserve separate item rows, but never merge different groups together.
+      // A valid SKU_Group row is usable even when its Item ID cell is blank.
+      if (!skuGroup || !date || !month || !Number.isFinite(qty)) continue;
       const cfa = indexes.cfa > 0 ? gsvCfa(get(indexes.cfa)) : "";
       const dbrCode = indexes.dbrCode > 0 ? String(get(indexes.dbrCode) ?? "").trim() : "";
       const dbrName = indexes.dbrName > 0 ? String(get(indexes.dbrName) ?? "").trim() : "";
-      const key = item + "|" + date + "|" + (cfa || "ALL") + "|" + dbrCode;
+      const key = skuGroup.toUpperCase() + "|" + item + "|" + date + "|" + (cfa || "ALL") + "|" + dbrCode;
       const old = aggregate.get(key) || { itemId: item, skuGroup, date, month, cfa: cfa || "ALL", dbrCode, dbrName, quantity: 0, amount: 0, amountAvailable: false, rows: 0 };
       if (!minDate || date < minDate) minDate = date;
       if (!maxDate || date > maxDate) maxDate = date;
