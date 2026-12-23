@@ -24,6 +24,8 @@ const MBQ_MASTER_UPLOAD_PIN = process.env.MBQ_MASTER_UPLOAD_PIN || "";
 const SOH_SHEET = process.env.SOH_SHEET_NAME || "LIVE STOCK REPORT";
 const CACHE_DIR = path.join(os.tmpdir(), "mbq-live-data");
 let sohLoadPromise = null;
+// Once Neon reports a quota/limit error, stop all Neon checks for this process lifetime.
+let neonQuotaExceeded = false;
 
 const GSV_SHEET = process.env.GSV_SHEET_NAME || "ACX_Sales_Register";
 let githubReleaseMetadataCache = { expiresAt: 0, release: null };
@@ -212,7 +214,7 @@ async function buildMbqGsvAggregate() {
       console.info("DATA LOAD COMPLETE | file=GSV | source=Neon | dataDateRange=" + ((result.dateCoverage && result.dateCoverage.from) || "not available") + " to " + ((result.dateCoverage && result.dateCoverage.to) || "not available") + " | processedRows=" + result.rows + " | aggregateRows=" + result.aggregateRows + " | Neon cache updated=" + (result.loadedAt || "unknown") + " | completed=" + new Date().toISOString() + " | durationMs=" + (Date.now() - runStartedAt));
       return result;
     } catch (error) {
-      console.warn("MBQ GSV Neon cache unavailable:", error.message);
+      if (!markNeonQuotaExceeded(error, "GSV data read")) console.warn("MBQ GSV Neon cache unavailable:", error.message);
       // Neon failed: immediately continue to the GitHub release fallback below.
     }
   }
@@ -230,7 +232,7 @@ async function readMbqGsvCache() {
   const cache = path.join(CACHE_DIR, "gsv-aggregate.json");
   const useNeon = sharedCache.isConfigured && await isSharedCacheEnabled();
   const expectedSource = useNeon ? "neon-shared-cache" : "github";
-  const activeVersion = useNeon ? await sharedCache.getActiveDatasetVersion('gsv').catch(error => { console.warn('MBQ GSV Neon version check failed:', error.message); return null; }) : null;
+  const activeVersion = useNeon ? await sharedCache.getActiveDatasetVersion('gsv').catch(error => { if (!markNeonQuotaExceeded(error, "GSV version check")) console.warn('MBQ GSV Neon version check failed:', error.message); return null; }) : null;
   try {
     const stat = await fs.promises.stat(cache);
     const cached = JSON.parse(await fs.promises.readFile(cache, "utf8"));
@@ -306,7 +308,7 @@ async function loadSohRows() {
   const cache = path.join(CACHE_DIR, "soh.json");
   const useNeon = sharedCache.isConfigured && await isSharedCacheEnabled();
   const expectedSource = useNeon ? "neon-shared-cache" : "github";
-  const activeVersion = useNeon ? await sharedCache.getActiveDatasetVersion("soh").catch(error => { console.warn("MBQ LIVE SOH Neon version check failed:", error.message); return null; }) : null;
+  const activeVersion = useNeon ? await sharedCache.getActiveDatasetVersion("soh").catch(error => { if (!markNeonQuotaExceeded(error, "LIVE SOH version check")) console.warn("MBQ LIVE SOH Neon version check failed:", error.message); return null; }) : null;
   try {
     const st = await fs.promises.stat(cache);
     const cached = JSON.parse(await fs.promises.readFile(cache, "utf8"));
@@ -333,7 +335,7 @@ async function loadSohRows() {
         console.info("DATA LOAD COMPLETE | file=LIVE SOH | source=Neon | reportDateRange=" + sohReportDateRange(payload.data) + " | processedRows=" + payload.rows + " | Neon cache updated=" + (payload.loadedAt || "unknown") + " | completed=" + new Date().toISOString() + " | durationMs=" + (Date.now() - runStartedAt));
         return payload;
       } catch (error) {
-        console.warn("MBQ LIVE SOH Neon cache unavailable:", error.message);
+        if (!markNeonQuotaExceeded(error, "LIVE SOH data read")) console.warn("MBQ LIVE SOH Neon cache unavailable:", error.message);
         // Neon failed: immediately continue to the GitHub release fallback below.
       }
     }
@@ -368,13 +370,24 @@ const PORT = process.env.PORT || 10000;
 // Respect the shared endpoint's global ON/OFF switch before opening a Neon
 // database connection. If control status cannot be verified, fail closed and
 // continue through the existing GitHub loader.
+function markNeonQuotaExceeded(error, context) {
+  const message = String(error && error.message || error || "");
+  if (/quota|exceeded.{0,40}limit|limit.{0,40}exceeded/i.test(message)) {
+    if (!neonQuotaExceeded) console.warn("MBQ Neon quota limit reached; disabling all Neon checks until service restart. First failure:", context, message);
+    neonQuotaExceeded = true;
+    return true;
+  }
+  return false;
+}
+
 async function isSharedCacheEnabled() {
+  if (neonQuotaExceeded) return false;
   try {
     // Data loaders need only the ON/OFF flag. Do not wait for the full
     // diagnostics query (active rows + GitHub release metadata) on every load.
     return await sharedCacheControl.getEnabled();
   } catch (error) {
-    console.warn("MBQ shared cache control status unavailable; using GitHub loader:", error.message);
+    if (!markNeonQuotaExceeded(error, "shared cache control")) console.warn("MBQ shared cache control status unavailable; using GitHub loader:", error.message);
     return false;
   }
 }
