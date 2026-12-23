@@ -1726,15 +1726,22 @@ function peakBuildSohIndexes(){
  peakSohRowsByCode=byCode;peakPlantSohByCode=plant;
 }
 function mbqBuildGsvMonthlyIndex(){
- const byItemMonthCfa=new Map(),byItemMonth=new Map();
+ const byItemMonthCfa=new Map(),byItemMonth=new Map(),bySkuGroupMonthCfa=new Map(),bySkuGroupMonth=new Map();
  (Array.isArray(mbqGsvRows)?mbqGsvRows:[]).forEach(x=>{
-  const code=mbqGsvNormCode(x.itemId),month=String(x.month||""),cfa=normalCfa(x.cfa),qty=Number(x.quantity)||0;
-  if(!code||!month)return;
-  const key=code+"|"+month,cfKey=key+"|"+cfa;
-  byItemMonth.set(key,(byItemMonth.get(key)||0)+qty);
-  byItemMonthCfa.set(cfKey,(byItemMonthCfa.get(cfKey)||0)+qty);
+  const code=mbqGsvNormCode(x.itemId),group=mbqSkuGroupKey(x.skuGroup),month=String(x.month||""),cfa=normalCfa(x.cfa),qty=Number(x.quantity)||0;
+  if(!month)return;
+  if(code){
+   const key=code+"|"+month,cfKey=key+"|"+cfa;
+   byItemMonth.set(key,(byItemMonth.get(key)||0)+qty);
+   byItemMonthCfa.set(cfKey,(byItemMonthCfa.get(cfKey)||0)+qty);
+  }
+  if(group){
+   const groupKey=group+"|"+month,groupCfaKey=groupKey+"|"+cfa;
+   bySkuGroupMonth.set(groupKey,(bySkuGroupMonth.get(groupKey)||0)+qty);
+   bySkuGroupMonthCfa.set(groupCfaKey,(bySkuGroupMonthCfa.get(groupCfaKey)||0)+qty);
+  }
  });
- mbqGsvMonthlyIndex={byItemMonth,byItemMonthCfa};
+ mbqGsvMonthlyIndex={byItemMonth,byItemMonthCfa,bySkuGroupMonth,bySkuGroupMonthCfa};
 }
 function mbqBuildGsvDailyIndex(){
  const byItemDateCfa=new Map();
@@ -1785,12 +1792,18 @@ function mbqGsvItemMonth(code, month, cfa="DATA") {
  return map.has(lookupKey)?map.get(lookupKey):null;
 }
 function mbqGsvGroupMonth(sku,cfa,month){
-  const skuKey=mbqSkuGroupKey(sku);
+  const skuKey=mbqSkuGroupKey(sku),mo=String(month||"").trim();
+  if(!skuKey||!mo||!mbqGsvRows.length)return null;
+  if(!mbqGsvMonthlyIndex)mbqBuildGsvMonthlyIndex();
+  const directMap=(cfa==="DATA"||cfa==="ALL")?mbqGsvMonthlyIndex.bySkuGroupMonth:mbqGsvMonthlyIndex.bySkuGroupMonthCfa;
+  const directKey=(cfa==="DATA"||cfa==="ALL")?skuKey+"|"+mo:skuKey+"|"+mo+"|"+normalCfa(cfa);
+  if(directMap.has(directKey))return directMap.get(directKey);
+  // Backward compatibility for older cached rows without source SKU_Group.
   if(!mbqSkuCodesByGroup.size)mbqBuildSkuGroupCodeIndex();
   const codes=mbqSkuCodesByGroup.get(skuKey);
   if(!codes||!codes.size)return null;
   let total=0,found=false;
-  codes.forEach(code=>{const value=mbqGsvItemMonth(code,month,cfa);if(value!==null){found=true;total+=Number(value)||0;}});
+  codes.forEach(code=>{const value=mbqGsvItemMonth(code,mo,cfa);if(value!==null){found=true;total+=Number(value)||0;}});
   return found?total:null;
 }
 function mbqApplyGsvSales(){
