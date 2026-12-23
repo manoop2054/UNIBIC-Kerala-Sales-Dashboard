@@ -401,7 +401,7 @@ const prototypeFile = path.join(
 
 
 const mbqLoginAttempts = new Map();
-const MBQ_ALLOWED_TABS = ["overview","indent","suggest","stock","totracker","advanced","allocation","distributor","peak","loading","flash","reports","excelview","settings","manualindent","livepivot"];
+const MBQ_ALLOWED_TABS = ["overview","indent","suggest","stock","totracker","advanced","allocation","distributor","peak","loading","flash","reports","excelview","salesexcel","settings","manualindent","livepivot"];
 let mbqAccessTableReady = null;
 async function ensureMbqAccessTable(pool) {
   if (!mbqAccessTableReady) {
@@ -759,7 +759,7 @@ app.get("/api/mbq/shared-upload/:category", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!masterPool) return res.status(503).json({ success: false, error: "Shared MBQ storage is not configured" });
   const category = String(req.params.category || "");
-  if (!["monthly-indent", "final-indent", "open-po-report", "production-settings"].includes(category)) return res.status(400).json({ success: false, error: "Unsupported upload category" });
+  if (!["monthly-indent", "final-indent", "open-po-report", "production-settings", "sales-excel"].includes(category)) return res.status(400).json({ success: false, error: "Unsupported upload category" });
   try {
     const result = await masterPool.query("SELECT file_name,payload,source_file_size,uploaded_at,uploaded_by FROM public.mbq_shared_uploads WHERE category=$1", [category]);
     if (!result.rowCount) return res.json({ success: true, upload: null });
@@ -775,7 +775,7 @@ app.put("/api/mbq/shared-upload/:category", express.json({ limit: "90mb" }), asy
   if (!masterPool) return res.status(503).json({ success: false, error: "Shared MBQ storage is not configured" });
   if (!MBQ_MASTER_UPLOAD_PIN || String(req.get("X-MBQ-Master-Pin") || "") !== MBQ_MASTER_UPLOAD_PIN) return res.status(401).json({ success: false, error: "Upload PIN is missing or incorrect" });
   const category = String(req.params.category || "");
-  if (!["monthly-indent", "final-indent", "open-po-report", "production-settings"].includes(category)) return res.status(400).json({ success: false, error: "Unsupported upload category" });
+  if (!["monthly-indent", "final-indent", "open-po-report", "production-settings", "sales-excel"].includes(category)) return res.status(400).json({ success: false, error: "Unsupported upload category" });
   try {
     const b = req.body || {}, fileName = String(b.fileName || "").trim().slice(0,255), size = Number(b.fileSize || 0), payload = b.payload;
     // Backward compatibility: older cached dashboard builds submit an empty PUT to remove the Fill Rate report.
@@ -801,7 +801,7 @@ app.delete("/api/mbq/shared-upload/:category", async (req, res) => {
   if (!masterPool) return res.status(503).json({ success: false, error: "Shared MBQ storage is not configured" });
   if (!MBQ_MASTER_UPLOAD_PIN || String(req.get("X-MBQ-Master-Pin") || "") !== MBQ_MASTER_UPLOAD_PIN) return res.status(401).json({ success: false, error: "Upload PIN is missing or incorrect" });
   const category = String(req.params.category || "");
-  if (!["open-po-report", "monthly-indent", "final-indent"].includes(category)) return res.status(400).json({ success: false, error: "Removal is not enabled for this upload category" });
+  if (!["open-po-report", "monthly-indent", "final-indent", "sales-excel"].includes(category)) return res.status(400).json({ success: false, error: "Removal is not enabled for this upload category" });
   try {
     await masterPool.query("DELETE FROM public.mbq_shared_uploads WHERE category=$1", [category]);
     res.json({ success: true, removed: true, category });
