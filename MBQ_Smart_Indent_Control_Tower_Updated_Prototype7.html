@@ -1614,14 +1614,19 @@ function mbqUpdateFinalJanIndent(input){
 }
 function mbqAiUpdateTotalRow(){
  const body=document.getElementById('suggestRows'),head=document.getElementById('suggestHead');if(!body||!head)return;
- const sums=Array.from({length:10},()=>({v:0,ok:true}));
+ const sums=Array.from({length:10},()=>({v:0,found:false}));
  [...body.querySelectorAll('tr[data-sku]')].forEach(tr=>{
-  [...tr.querySelectorAll('td[data-total-index]')].forEach(td=>{const i=Number(td.dataset.totalIndex),raw=td.dataset.totalValue;if(i<0||i>5)return;if(raw==='')sums[i].ok=false;else sums[i].v+=Number(raw)||0;});
-  const vals=[...tr.querySelectorAll('.suggest-final-cfa')].map(x=>x.value.trim());
-  if(vals.length===3&&vals.every(v=>v!=='')){sums[6].v+=vals.reduce((n,v)=>n+Number(v),0);vals.forEach((v,i)=>sums[7+i].v+=Number(v)||0);}
-  else [6,7,8,9].forEach(i=>sums[i].ok=false);
+  [...tr.querySelectorAll('td[data-total-index]')].forEach(td=>{
+   const i=Number(td.dataset.totalIndex),raw=String(td.dataset.totalValue??'').trim();
+   if(i<0||i>5||raw==='')return;
+   const n=Number(raw);if(Number.isFinite(n)){sums[i].v+=n;sums[i].found=true;}
+  });
+  const vals=[...tr.querySelectorAll('.suggest-final-cfa')].map(x=>String(x.value??'').trim());
+  vals.forEach((raw,i)=>{if(i>2||raw==='')return;const n=Number(raw);if(Number.isFinite(n)){sums[7+i].v+=n;sums[7+i].found=true;}});
+  if(vals.some(v=>v!=='')){const n=vals.reduce((total,v)=>total+(v!==''&&Number.isFinite(Number(v))?Number(v):0),0);sums[6].v+=n;sums[6].found=true;}
  });
- const cells=head.querySelectorAll('.suggest-total-row th');sums.forEach((x,i)=>{if(cells[i+1])cells[i+1].textContent=x.ok?Math.round(x.v).toLocaleString('en-IN'):'—';});
+ const cells=head.querySelectorAll('.suggest-total-row th');
+ sums.forEach((x,i)=>{const cell=cells[i+1];if(cell)cell.textContent=x.found?Math.round(x.v).toLocaleString('en-IN'):'—';});
 }
 async function uploadFinalJanIndent(){
  const trs=[...(document.getElementById('suggestRows')?.querySelectorAll('tr[data-sku]')||[])];if(!trs.length){showToast('Upload ചെയ്യാൻ SKU Group rows ലഭ്യമല്ല.');return;}
