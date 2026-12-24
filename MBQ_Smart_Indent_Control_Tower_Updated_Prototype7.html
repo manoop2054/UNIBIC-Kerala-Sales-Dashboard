@@ -1696,7 +1696,7 @@ function renderSuggestions(){
   const vals=[r.monthly[0],r.monthly[1],r.monthly[2],r.l3m,r.decIndent,r.decSales],tds=vals.map((v,i)=>'<td data-total-index="'+i+'" data-total-value="'+(v===null||v===undefined?'':Number(v))+'">'+fmt(v)+'</td>').join('');
   return '<tr data-sku="'+encodeURIComponent(r.sku)+'"><td class="suggest-sku">'+mbqEscape(r.sku)+'</td><td>'+mbqEscape(r.meta.mrp)+'</td>'+tds+'<td class="suggest-jan-total">'+fmt(r.janTotal)+'</td><td>'+inp('ALU')+'</td><td>'+inp('TVD')+'</td><td>'+inp('PAY')+'</td></tr>';
  }).join('');
- const status=document.getElementById('suggestStatus');if(status)status.textContent='January base suggestion = each CFA's own September–November L3M average, rounded to whole CBB. Previously saved January Final Indent values override the base suggestion; edit/save only when a manual final value is intended. December sales projection is not used.';
+ const status=document.getElementById('suggestStatus');if(status)status.textContent='January base suggestion = September–November L3M average for each CFA, rounded to whole CBB. Previously saved January Final Indent values override the base suggestion; edit/save only when a manual final value is intended. December sales projection is not used.';
  const totals=Array.from({length:10},()=>({v:0,ok:true}));
  data.forEach(r=>{[r.monthly[0],r.monthly[1],r.monthly[2],r.l3m,r.decIndent,r.decSales,r.janTotal,r.final.ALU,r.final.TVD,r.final.PAY].forEach((v,i)=>{if(v===null||v===undefined||!Number.isFinite(Number(v)))totals[i].ok=false;else totals[i].v+=Number(v);});});
  const cells=document.querySelectorAll('#suggestHead .suggest-total-row th');totals.forEach((x,i)=>{if(cells[i+1])cells[i+1].textContent=x.ok?fmt(x.v):'—';});mbqAiUpdateTotalRow();
